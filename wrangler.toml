@@ -1,4 +1,4 @@
-name = "site-nomes"
+name = "sitefichas"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
 
@@ -9,7 +9,7 @@ run_worker_first = ["/api/*"]
 
 # Banco de dados embutido (não precisa criar nada nem colar ID).
 [[durable_objects.bindings]]
-name = "SALA"
+name = "sitefichas"
 class_name = "Sala"
 
 [[migrations]]

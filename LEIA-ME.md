@@ -1,7 +1,7 @@
 # Fichas do RPG de Natal
 
 ## Publicar
-Apague o conteúdo antigo do repositório e suba a pasta `site-cloudflare` inteira (é o build root).
+Suba o conteúdo desta pasta na raiz do repositório SiteFichas. Na Cloudflare, deixe o Root directory vazio (/).
 
 ## Senhas
 Admin: a senha que você escolheu. No código fica só o hash.
