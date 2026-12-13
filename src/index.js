@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 // Hash da senha do admin. Se existir o secret ADMIN_SENHA na Cloudflare, ele vale no lugar.
 const HASH_ADMIN = "41fbab44c6fe1dfad51d7114af870646ba9298233ca0d8f427ca3a9e69ecb893";
-const PONTOS = 4; // pontos que o jogador distribui (cada um sobe um dado)
+const PONTOS = 5; // pontos que o jogador distribui (cada um sobe um dado)
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -39,7 +39,10 @@ export class Sala extends DurableObject {
     return sig === (await this.assinar(exp + "." + id)) ? id : null;
   }
   saida(f, adm) {
-    return { id: f.id, nome: f.nome, visual: JSON.parse(f.visual), atributos: JSON.parse(f.atributos), ...(adm && { senha: f.senha }) };
+    const atributos = JSON.parse(f.atributos);
+    // se o mestre subiu os dados além do padrão, o jogador mantém esse total
+    const pontos = Math.max(PONTOS, atributos.reduce((a, b) => a + b, 0));
+    return { id: f.id, nome: f.nome, visual: JSON.parse(f.visual), atributos, pontos, ...(adm && { senha: f.senha }) };
   }
 
   async fetch(req) {
@@ -84,7 +87,10 @@ export class Sala extends DurableObject {
     if (!adm && id !== Number(eu)) return json({ erro: "Sem permissão." }, 403);
     if (m === "PUT") {
       const at = lista(corpo.atributos, 5, 3);
-      if (!adm && at.reduce((a, b) => a + b) > PONTOS) return json({ erro: "Pontos demais." }, 400);
+      if (!adm) {
+        const atual = JSON.parse(this.q("SELECT atributos FROM fichas WHERE id = ?", id)[0]?.atributos || "[]").reduce((a, b) => a + b, 0);
+        if (at.reduce((a, b) => a + b) > Math.max(PONTOS, atual)) return json({ erro: "Pontos demais." }, 400);
+      }
       this.q("UPDATE fichas SET visual = ?, atributos = ? WHERE id = ?", JSON.stringify(lista(corpo.visual, 7, 7)), JSON.stringify(at), id);
       return json({ ok: true });
     }
