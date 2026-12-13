@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Natal Sombrio</title>
+<title>Natal</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 :root{--noite:#07080b;--painel:#12141a;--neve:#c9cdc4;--lampada:#c9a24b;--azevinho:#9b1c26;--sangue:#7a0f18;--osso:#e6dfcc}
@@ -62,6 +62,7 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 .barra.san i{background:repeating-linear-gradient(90deg,#6f9a86 0 6px,#547a69 6px 8px);box-shadow:0 0 8px #6f9a8666}
 .barra em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;color:var(--osso);text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 .selo{color:var(--azevinho);margin:4px 0;text-transform:uppercase;letter-spacing:.1em;font-size:15px}
+#mudo{position:fixed;top:8px;right:8px;z-index:60;padding:2px 8px;font-size:14px}
 #msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite);font-style:italic}
 /* sanidade baixa (30% ou menos): a ficha começa a falhar */
 .louco .barra.san{animation:pulsa 1.2s steps(1,end) infinite}
@@ -76,6 +77,7 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 </style>
 </head>
 <body>
+<button id="mudo" type="button" aria-pressed="false"></button>
 <main>
 <div id="tela"></div>
 <p id="msg" role="status"></p>
@@ -103,6 +105,66 @@ const maxSan = (a) => BASE_SAN + DADOS[a[2]] + DADOS[a[4]]; // Astúcia + Corage
 const PADRAO = [0, 1, 0, 0, 3, 6, 0, 0, 0, 0, 0];
 // fichas antigas têm menos itens: completa com o padrão
 const visualDe = (v) => PADRAO.map((d, i) => (Number.isInteger(v?.[i]) ? v[i] : d));
+// ---- sons (gerados no navegador, sem arquivos) ----
+const AC = window.AudioContext || window.webkitAudioContext;
+let ctx, mudo = false;
+try { mudo = localStorage.getItem("mudo") === "1"; } catch {}
+function audio() {
+  if (!AC || mudo) return null;
+  ctx = ctx || new AC();
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+function nota(f, t0, dur, tipo = "square", vol = 0.05, f2 = f) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function ruido(t0, dur, vol, freq) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + t0, buf = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+const SONS = {
+  clique: () => nota(520, 0, 0.05, "square", 0.03),
+  aba: () => { nota(330, 0, 0.06, "square", 0.035); nota(440, 0.06, 0.07, "square", 0.035); },
+  sobe: () => { nota(440, 0, 0.06, "square", 0.04); nota(660, 0.05, 0.08, "square", 0.04); },
+  desce: () => { nota(440, 0, 0.06, "square", 0.04); nota(300, 0.05, 0.08, "square", 0.04); },
+  dado: () => { for (let i = 0; i < 6; i++) ruido(i * 0.06, 0.05, 0.25, 1200 + Math.random() * 1800); },
+  entrar: () => { nota(220, 0, 0.4, "sine", 0.06); nota(330, 0.15, 0.5, "sine", 0.05); },
+  salvar: () => { nota(880, 0, 0.5, "sine", 0.06); nota(1320, 0.08, 0.6, "sine", 0.04); },
+  selo: () => { nota(110, 0, 0.8, "sawtooth", 0.06, 55); nota(82, 0.15, 1, "sine", 0.1); ruido(0, 0.2, 0.3, 150); },
+  abrir: () => nota(300, 0, 0.3, "triangle", 0.06, 500),
+  erro: () => nota(160, 0, 0.25, "sawtooth", 0.05, 110),
+  dano: () => { ruido(0, 0.12, 0.5, 200); nota(90, 0, 0.2, "sine", 0.12, 50); },
+  abalo: () => { nota(600, 0, 0.9, "sine", 0.04, 200); nota(612, 0, 0.9, "sine", 0.04, 190); },
+  cura: () => { nota(523, 0, 0.1, "triangle", 0.05); nota(784, 0.08, 0.15, "triangle", 0.05); },
+};
+const som = (n) => { try { SONS[n](); } catch {} };
+const botaoMudo = document.querySelector("#mudo");
+function mostraMudo() { botaoMudo.textContent = mudo ? "Som: desligado" : "Som: ligado"; botaoMudo.setAttribute("aria-pressed", String(!mudo)); }
+botaoMudo.onclick = () => {
+  mudo = !mudo;
+  try { localStorage.setItem("mudo", mudo ? "1" : "0"); } catch {}
+  mostraMudo(); som("clique");
+};
+mostraMudo();
+// som de cada botão (antes da ação acontecer)
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.id === "mudo") return;
+  const d = b.dataset;
+  if (d.aba) som("aba");
+  else if (d.r) som("dado");
+  else if (d.e) som(+d.d > 0 ? (d.e === "dano" ? "dano" : "abalo") : "cura");
+  else if (d.a) som(+d.d > 0 ? "sobe" : "desce");
+  else som("clique");
+}, true);
 const $ = (s) => document.querySelector(s);
 const tela = $("#tela");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -115,7 +177,7 @@ async function api(caminho, metodo = "GET", corpo) {
   const d = await r.json().catch(() => ({ erro: "O servidor não respondeu." }));
   if (!r.ok) {
     if (r.status === 401 && caminho !== "entrar") sair();
-    aviso(d.erro);
+    aviso(d.erro); som("erro");
     throw new Error(d.erro);
   }
   return d;
@@ -314,11 +376,12 @@ function sair() {
 
 function telaSenha() {
   tela.className = "";
-  tela.innerHTML = `<h1>Natal Sombrio</h1><p>Sussurre a senha para entrar...</p><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>`;
+  tela.innerHTML = `<h1>Natal</h1><p>Sussurre a senha para entrar...</p><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>`;
   $("form").onsubmit = async (e) => {
     e.preventDefault(); aviso("");
     token = (await api("entrar", "POST", { senha: $("#s").value })).token;
     try { sessionStorage.setItem("t", token); } catch {}
+    som("entrar");
     aba = 0;
     carregar();
   };
@@ -457,7 +520,7 @@ function telaFicha() {
   if (salvar) salvar.onclick = async () => {
     await api("fichas/" + ficha.id, "PUT", ficha);
     ficha.pontos = Math.max(estado.pontos, soma());
-    aviso("Ficha salva.");
+    aviso("Ficha salva."); som("salvar");
   };
   const fin = $("#finalizar");
   if (fin) fin.onclick = async () => {
@@ -469,14 +532,14 @@ function telaFicha() {
     ficha.pontos = Math.max(estado.pontos, soma());
     ficha.pronta = true;
     aba = 0;
-    aviso("Ficha finalizada.");
+    aviso("Ficha finalizada."); som("selo");
     telaFicha();
   };
   const reabrir = $("#reabrir");
   if (reabrir) reabrir.onclick = async () => {
     await api("fichas/" + ficha.id + "/reabrir", "PUT", {});
     ficha.pronta = false;
-    aviso("Ficha reaberta.");
+    aviso("Ficha reaberta."); som("abrir");
     telaFicha();
   };
   $("#voltar").onclick = () => { aviso(""); estado.adm ? carregar() : sair(); };

@@ -25,3 +25,7 @@ Só o mestre mexe na vida/sanidade atual (botões - e + ao abrir a ficha do pers
 ## Finalizar ficha
 Quando o jogador clica em "Finalizar ficha" (e confirma), a ficha trava: ao entrar com a senha ele só vê uma aba "Ficha", sem editar nada.
 O servidor também recusa qualquer alteração. O mestre pode abrir a ficha e clicar em "Reabrir ficha" para liberar de novo.
+
+## Sons
+Sons curtos nos botões, nas rolagens, ao salvar/finalizar e quando vida ou sanidade mudam. São gerados no navegador (sem arquivos de áudio).
+O botão "Som" no canto da tela liga e desliga, e o navegador lembra a escolha.
