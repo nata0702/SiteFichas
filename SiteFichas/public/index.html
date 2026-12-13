@@ -3,51 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fichas de Natal</title>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<title>Natal Sombrio</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
-:root{--noite:#101a30;--painel:#1b2947;--neve:#e8eef7;--lampada:#ffc66b;--azevinho:#b3394a}
+:root{--noite:#07080b;--painel:#12141a;--neve:#c9cdc4;--lampada:#c9a24b;--azevinho:#9b1c26;--sangue:#7a0f18;--osso:#e6dfcc}
 *{box-sizing:border-box}
-body{margin:0;background:var(--noite);color:var(--neve);font:18px/1.4 "Pixelify Sans",monospace}
-main{max-width:560px;margin:auto;padding:20px}
-h1{color:var(--lampada);margin:8px 0 16px}
-input,button{font:inherit;padding:8px 12px;border:2px solid var(--neve);background:var(--painel);color:var(--neve)}
-button{cursor:pointer}
-button:hover,button[aria-pressed=true]{background:var(--lampada);color:var(--noite)}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#1a1410 0,var(--noite) 60%) fixed;color:var(--neve);font:18px/1.4 "Pixelify Sans",monospace;min-height:100vh}
+/* vinheta escura + ruído de filme por cima de tudo */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:radial-gradient(ellipse at center,transparent 55%,#000000a0 100%)}
+body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:51;opacity:.09;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grao .8s steps(1,end) infinite}
+@keyframes grao{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-4%,-1%)}80%{transform:translate(3%,3%)}}
+main{max-width:560px;margin:auto;padding:20px;position:relative;z-index:1}
+h1{color:var(--osso);margin:8px 0 16px;font-family:"Special Elite","Pixelify Sans",monospace;font-weight:400;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 12px #9b1c2688,2px 2px 0 var(--sangue);animation:tremeluz 7s steps(1,end) infinite}
+@keyframes tremeluz{0%,92%,96%,100%{opacity:1}93%{opacity:.35}94%{opacity:.9}95%{opacity:.2}}
+input,button,textarea{font:inherit;padding:8px 12px;border:2px solid #4a4d48;background:var(--painel);color:var(--neve);border-radius:0}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--azevinho);outline-offset:2px;border-color:var(--azevinho)}
+button{cursor:pointer;transition:none}
+button:hover,button[aria-pressed=true]{background:var(--sangue);border-color:var(--azevinho);color:var(--osso);box-shadow:0 0 10px #9b1c2677}
 .perigo{border-color:var(--azevinho)}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .linha>span{flex:1;min-width:110px}
-.linha>b{min-width:120px;text-align:center}
+.linha>b{min-width:120px;text-align:center;color:var(--osso)}
 .amostra{display:inline-block;width:18px;height:18px;border:2px solid var(--neve);vertical-align:middle}
-.cena{display:flex;justify-content:center;padding-top:16px;border-bottom:14px solid var(--neve);
+.cena{position:relative;overflow:hidden;display:flex;justify-content:center;padding-top:16px;border-bottom:14px solid #1d120d;border-top:2px solid #1d120d;
   background:
-    radial-gradient(ellipse at 50% 0,#ffc66b55,transparent 70%),
-    radial-gradient(circle,#e8eef7 1px,transparent 1.5px) 0 0/37px 29px,
-    radial-gradient(circle,#e8eef733 1px,transparent 1.5px) 13px 11px/23px 31px}
-canvas{image-rendering:pixelated;width:160px;height:240px}
-#eu{animation:pula 1s steps(1,end) infinite}
-@keyframes pula{0%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@media (prefers-reduced-motion:reduce){#eu{animation:none}}
-.cartao{background:var(--painel);padding:12px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    radial-gradient(ellipse at 50% 100%,#000000aa,transparent 60%),
+    radial-gradient(ellipse at 50% 15%,#c9a24b30,transparent 65%),
+    linear-gradient(#0c0d10,#15110f)}
+/* luz de vela falhando */
+.cena::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 20%,#ffb34733,transparent 60%);animation:vela 3.1s steps(1,end) infinite}
+@keyframes vela{0%{opacity:1}12%{opacity:.55}18%{opacity:.9}40%{opacity:.7}47%{opacity:1}71%{opacity:.4}76%{opacity:.85}}
+/* névoa que anda devagar */
+.cena::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.5;
+  background:radial-gradient(ellipse 60% 30% at 20% 85%,#9aa8a04d,transparent),radial-gradient(ellipse 50% 25% at 80% 90%,#9aa8a040,transparent);
+  background-size:200% 100%;animation:nevoa 24s linear infinite alternate}
+@keyframes nevoa{to{background-position:100% 0}}
+canvas{image-rendering:pixelated;width:160px;height:240px;position:relative;z-index:1;filter:saturate(.8) contrast(1.05)}
+#eu{animation:respira 3.2s steps(1,end) infinite}
+@keyframes respira{0%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.cartao{background:var(--painel);border:1px solid #2a2c28;padding:12px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .cartao canvas{width:60px;height:90px}
 .cartao div{flex:1;min-width:180px;overflow-wrap:anywhere}
 .atrs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:16px}
 .atr{white-space:nowrap}
 .atr button{padding:0 8px;line-height:1.3}
-textarea{width:100%;min-height:170px;resize:vertical;font:inherit;padding:8px 12px;border:2px solid var(--neve);background:var(--painel);color:var(--neve)}
+textarea{width:100%;min-height:170px;resize:vertical;background:#0c0d10 repeating-linear-gradient(transparent 0 25px,#ffffff08 25px 26px);line-height:26px;font-family:"Special Elite","Pixelify Sans",monospace}
 label{display:block;margin-top:14px;color:var(--lampada)}
-.contador{font-size:14px;opacity:.7;text-align:right}
-.texto{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--painel);padding:12px;margin:6px 0 14px;min-height:3em}
-h2{color:var(--lampada);font-size:20px;margin:18px 0 4px}
+.contador{font-size:14px;opacity:.6;text-align:right}
+.texto{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c0d10;border-left:3px solid var(--azevinho);padding:12px;margin:6px 0 14px;min-height:3em;font-family:"Special Elite","Pixelify Sans",monospace}
+h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special Elite","Pixelify Sans",monospace;font-weight:400;letter-spacing:.05em}
 .medidor{display:flex;gap:8px;align-items:center;margin:8px 0}
 .medidor>span{min-width:96px}
-.barra{position:relative;flex:1;height:24px;border:2px solid var(--neve);background:#0a0f1c}
+.barra{position:relative;flex:1;height:24px;border:2px solid #4a4d48;background:#030304;box-shadow:inset 0 0 8px #000}
 .barra i{display:block;height:100%}
-.barra.vida i{background:#d14b5d}
-.barra.san i{background:#6a8cff}
-.barra em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;text-shadow:0 1px 0 #000,1px 0 0 #000}
-.selo{color:var(--lampada);margin:4px 0}
-#msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite)}
+.barra.vida i{background:repeating-linear-gradient(90deg,#8f1620 0 6px,#6e0f18 6px 8px);box-shadow:0 0 8px #9b1c26aa}
+.barra.san i{background:repeating-linear-gradient(90deg,#6f9a86 0 6px,#547a69 6px 8px);box-shadow:0 0 8px #6f9a8666}
+.barra em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;color:var(--osso);text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
+.selo{color:var(--azevinho);margin:4px 0;text-transform:uppercase;letter-spacing:.1em;font-size:15px}
+#msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite);font-style:italic}
+/* sanidade baixa (30% ou menos): a ficha começa a falhar */
+.louco .barra.san{animation:pulsa 1.2s steps(1,end) infinite}
+.louco .barra.san i{background:repeating-linear-gradient(90deg,#9b1c26 0 6px,#6e0f18 6px 8px)}
+@keyframes pulsa{50%{border-color:var(--azevinho);box-shadow:0 0 12px #9b1c26}}
+.louco h1{animation:glitch 2.6s steps(1,end) infinite}
+@keyframes glitch{0%,88%,100%{transform:none;text-shadow:0 0 12px #9b1c2688,2px 2px 0 var(--sangue)}89%{transform:translate(-3px,1px);text-shadow:3px 0 #ff0033,-3px 0 #00e5ff}91%{transform:translate(4px,-1px);text-shadow:-3px 0 #ff0033,3px 0 #00e5ff}93%{transform:none}}
+.louco #eu{animation:respira 3.2s steps(1,end) infinite,tremor 3.7s steps(1,end) infinite}
+@keyframes tremor{0%,90%,100%{filter:saturate(.8) contrast(1.05)}91%{transform:translateX(-5px);filter:hue-rotate(160deg) saturate(2) contrast(1.4)}93%{transform:translateX(6px) scaleX(-1);filter:invert(.9)}95%{filter:saturate(.8) contrast(1.05)}}
+.louco .cena{background:radial-gradient(ellipse at 50% 100%,#000000aa,transparent 60%),radial-gradient(ellipse at 50% 15%,#9b1c2640,transparent 65%),linear-gradient(#0c0d10,#1a0c0e)}
+@media (prefers-reduced-motion:reduce){body::after,h1,.louco h1,.cena::before,.cena::after,#eu,.louco #eu,.louco .barra.san{animation:none!important}}
 </style>
 </head>
 <body>
@@ -288,7 +313,8 @@ function sair() {
 }
 
 function telaSenha() {
-  tela.innerHTML = `<h1>Fichas de Natal</h1><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>`;
+  tela.className = "";
+  tela.innerHTML = `<h1>Natal Sombrio</h1><p>Sussurre a senha para entrar...</p><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>`;
   $("form").onsubmit = async (e) => {
     e.preventDefault(); aviso("");
     token = (await api("entrar", "POST", { senha: $("#s").value })).token;
@@ -307,7 +333,7 @@ async function carregar() {
 }
 
 function telaAdmin() {
-  ficha = null;
+  ficha = null; tela.className = "";
   tela.innerHTML = `<h1>Mestre</h1>
   <form class="linha"><input id="n" placeholder="Nome do personagem" maxlength="30" required><input id="s" placeholder="Senha do jogador" minlength="4" maxlength="60" required><button>Criar personagem</button></form>
   <div id="lista">${estado.fichas.length ? "" : "<p>Nenhuma ficha ainda. Crie a primeira acima.</p>"}</div><button id="sair">Sair</button>`;
@@ -366,10 +392,12 @@ function telaFicha() {
   <div class="cena"><canvas id="eu"></canvas></div><div id="corpo"></div>
   <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button><button id="finalizar">Finalizar ficha</button>`}${estado.adm && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
   boneco($("#eu"), ficha.visual);
+  // sanidade em 30% ou menos: a ficha começa a falhar (efeito visual)
+  tela.className = maxSan(ficha.atributos) - (ficha.abalo || 0) <= maxSan(ficha.atributos) * 0.3 ? "louco" : "";
   const c = $("#corpo");
   const linhaAtr = (a, i, edita) => `<div class="linha"><span>${a}</span>${edita ? `<button data-a="${i}" data-d="-1" aria-label="Diminuir ${a}">-</button>` : ""}<b>d${DADOS[ficha.atributos[i]]}</b>${edita ? `<button data-a="${i}" data-d="1" aria-label="Aumentar ${a}">+</button>` : ""}<button data-r="${i}">Rolar</button></div>`;
   if (travada) {
-    c.innerHTML = `<p>Ficha finalizada: só o mestre pode alterar.</p>` + ATR.map((a, i) => linhaAtr(a, i, false)).join("") +
+    c.innerHTML = `<p>Seu destino está selado. Só o mestre pode mudá-lo.</p>` + ATR.map((a, i) => linhaAtr(a, i, false)).join("") +
       `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>
       <h2>História</h2><div class="texto">${esc(ficha.historia || "(em branco)")}</div>
       <h2>Personalidade</h2><div class="texto">${esc(ficha.personalidade || "(em branco)")}</div>`;
@@ -434,7 +462,7 @@ function telaFicha() {
   const fin = $("#finalizar");
   if (fin) fin.onclick = async () => {
     if (fin.textContent === "Finalizar ficha") {
-      fin.textContent = "Confirmar? Depois só dá pra ver";
+      fin.textContent = "Selar? Não há volta";
       return aviso(estado.adm ? "Clique de novo para finalizar." : "Depois de finalizar você não consegue mais mudar a ficha.");
     }
     await api("fichas/" + ficha.id + "/finalizar", "PUT", ficha);
