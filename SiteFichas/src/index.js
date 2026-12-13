@@ -80,7 +80,7 @@ export class Sala extends DurableObject {
       if (!nome || senha.length < 4) return json({ erro: "Dê um nome e uma senha com 4 ou mais caracteres." }, 400);
       if (this.q("SELECT 1 FROM fichas WHERE senha = ?", senha).length || (await this.ehAdmin(senha)))
         return json({ erro: "Essa senha já está em uso." }, 400);
-      this.q("INSERT INTO fichas (nome, senha, visual, atributos) VALUES (?, ?, ?, ?)", nome, senha, "[0,1,0,0,3,6,0]", "[0,0,0,0,0]");
+      this.q("INSERT INTO fichas (nome, senha, visual, atributos) VALUES (?, ?, ?, ?)", nome, senha, "[0,1,0,0,3,6,0,0,0,0,0]", "[0,0,0,0,0]");
       return json({ ok: true });
     }
     const id = Number(alvo);
@@ -91,7 +91,7 @@ export class Sala extends DurableObject {
         const atual = JSON.parse(this.q("SELECT atributos FROM fichas WHERE id = ?", id)[0]?.atributos || "[]").reduce((a, b) => a + b, 0);
         if (at.reduce((a, b) => a + b) > Math.max(PONTOS, atual)) return json({ erro: "Pontos demais." }, 400);
       }
-      this.q("UPDATE fichas SET visual = ?, atributos = ? WHERE id = ?", JSON.stringify(lista(corpo.visual, 7, 7)), JSON.stringify(at), id);
+      this.q("UPDATE fichas SET visual = ?, atributos = ? WHERE id = ?", JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), id);
       return json({ ok: true });
     }
     if (m === "DELETE" && adm) {

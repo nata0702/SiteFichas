@@ -17,6 +17,8 @@ button:hover,button[aria-pressed=true]{background:var(--lampada);color:var(--noi
 .perigo{border-color:var(--azevinho)}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .linha>span{flex:1;min-width:110px}
+.linha>b{min-width:120px;text-align:center}
+.amostra{display:inline-block;width:18px;height:18px;border:2px solid var(--neve);vertical-align:middle}
 .cena{display:flex;justify-content:center;padding-top:16px;border-bottom:14px solid var(--neve);
   background:
     radial-gradient(ellipse at 50% 0,#ffc66b55,transparent 70%),
@@ -42,13 +44,22 @@ canvas{image-rendering:pixelated;width:160px;height:240px}
 </main>
 <script>
 const ATR = ["Força", "Agilidade", "Astúcia", "Carisma", "Coragem"], DADOS = [6, 8, 10, 12];
-const PELE = ["#f6d3b3", "#e0ac7e", "#c68658", "#8d5a3b", "#5c3a28", "#b9d3c2"];
-const COR = ["#2a1d18", "#7a4a26", "#e3b54b", "#b3394a", "#e8eef7", "#3f8f5f", "#3d6fc4", "#8556b8"];
-// [nome, opções]: a ordem é a mesma do vetor "visual"
+const PELE = ["#f6d3b3", "#e0ac7e", "#c68658", "#8d5a3b", "#5c3a28", "#b9d3c2", "#f9e0cf", "#9cc5e8"];
+const COR = ["#2a1d18", "#7a4a26", "#e3b54b", "#b3394a", "#e8eef7", "#3f8f5f", "#3d6fc4", "#8556b8", "#e08a3c", "#e58fb0", "#4fc3c7", "#6b6f7a"];
+// [nome, opções, paleta]: a ordem é a mesma do vetor "visual" (e os 7 primeiros itens mantêm a ordem antiga)
 const OPC = [
-  ["Pele", 6], ["Cabelo", ["careca", "curto", "longo", "moicano", "topete"]], ["Cor do cabelo", 8],
-  ["Olhos", 8], ["Blusa", 8], ["Calça", 8], ["Acessório", ["nada", "gorro", "óculos", "cachecol", "chifres"]]
+  ["Pele", 8, PELE],
+  ["Cabelo", ["careca", "curto", "longo", "moicano", "topete", "coque", "cuia", "rabo de cavalo", "volumoso", "espetado"]],
+  ["Cor do cabelo", 12, COR], ["Olhos", 12, COR], ["Blusa", 12, COR], ["Calça", 12, COR],
+  ["Acessório", ["nada", "gorro", "óculos", "cachecol", "chifres", "coroa", "óculos escuros", "pisca-pisca", "fones", "tapa-olho", "auréola", "orelhas de gato", "chapéu de mago", "bandana"]],
+  ["Rosto", ["feliz", "neutro", "bravo", "surpreso", "piscando", "sorrisão", "triste", "debochado"]],
+  ["Detalhe do rosto", ["nada", "sardas", "bigode", "barba", "cavanhaque", "cicatriz", "nariz vermelho", "curativo"]],
+  ["Estampa da blusa", ["lisa", "listras", "bolinhas", "floco de neve", "xadrez", "estrela"]],
+  ["Enfeite", ["nada", "capa", "gravata", "gravata-borboleta", "medalha", "sino"]]
 ];
+const PADRAO = [0, 1, 0, 0, 3, 6, 0, 0, 0, 0, 0];
+// fichas antigas têm menos itens: completa com o padrão
+const visualDe = (v) => PADRAO.map((d, i) => (Number.isInteger(v?.[i]) ? v[i] : d));
 const $ = (s) => document.querySelector(s);
 const tela = $("#tela");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -75,67 +86,117 @@ function mistura(h, k) {
 }
 
 // Boneco em grade de 20x30 pixels (cada pixel vira 8x8 na tela), com sombras e contorno.
-function boneco(cv, v) {
+function boneco(cv, vis) {
   const L = 20, A = 30;
   cv.width = L; cv.height = A;
   const g = cv.getContext("2d");
   const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const [p, est, cc, ol, bl, ca, ac] = v;
+  const [p, est, cc, ol, bl, ca, ac, ro, de, es, en] = visualDe(vis);
   const pele = PELE[p] || PELE[0], pd = mistura(pele, -0.16), pl = mistura(pele, 0.2);
   const cab = COR[cc] || COR[0], cabd = mistura(cab, -0.28), cabl = mistura(cab, 0.3);
   const cam = COR[bl] || COR[0], camd = mistura(cam, -0.25), caml = mistura(cam, 0.2);
   const cal = COR[ca] || COR[0], cald = mistura(cal, -0.25);
   const olho = COR[ol] || COR[0], brilho = ol === 4 ? "#2a1d18" : "#ffffff";
-  const boca = "#7d3b3b";
+  const boca = "#7d3b3b", dentro = "#4a1f24", pelo = est === 0 ? "#3a2a20" : cabd;
+  const dist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.hypot((x >> 16) - (y >> 16), ((x >> 8) & 255) - ((y >> 8) & 255), (x & 255) - (y & 255)); };
+  const ACE = ["#c23b4c", "#2f8f4f", "#3d6fc4", "#f4f7fb"].reduce((m, c) => (dist(c, cam) > dist(m, cam) ? c : m)), ACED = mistura(ACE, -0.3);
+  const VERM = "#c23b4c", VERMD = "#8f2535", OURO = "#f2c14e", OURODK = "#b98a1f", BR = "#f4f7fb";
 
-  // cabelo comprido, atrás do corpo
+  // ---- atrás do corpo ----
+  if (en === 1) { r(ACE, 3, 15, 14, 11); r(ACED, 3, 15, 1, 11); r(ACED, 16, 15, 1, 11); r(ACED, 3, 23, 14, 3); }
   if (est === 2) { r(cabd, 3, 6, 14, 14); r(cabd, 4, 5, 12, 1); }
+  if (est === 7) { r(cab, 15, 5, 2, 3); r(cab, 16, 8, 2, 5); r(cabd, 17, 9, 1, 3); }
 
-  // pernas e botas
+  // ---- pernas e botas ----
   r(cal, 7, 22, 3, 5); r(cal, 10, 22, 3, 5); r(cald, 9, 23, 1, 4); r(cald, 12, 22, 1, 5);
   for (const x of [6, 10]) { r("#4a2e1e", x, 27, 4, 2); r("#6b4630", x, 27, 2, 1); r("#2a1a10", x, 28, 4, 1); }
 
-  // tronco, braços e mãos
-  r(cam, 6, 15, 8, 7); r(camd, 12, 16, 2, 6); r(caml, 7, 16, 2, 1); r(caml, 9, 17, 2, 2);
+  // ---- tronco, braços e mãos ----
+  r(cam, 6, 15, 8, 7); r(camd, 12, 16, 2, 6); r(caml, 7, 16, 2, 1);
   r(cam, 4, 15, 2, 5); r(cam, 14, 15, 2, 5); r(camd, 4, 19, 2, 1); r(camd, 14, 19, 2, 1);
   r(camd, 15, 15, 1, 4);
   r(pele, 4, 20, 2, 2); r(pele, 14, 20, 2, 2); r(pd, 4, 21, 2, 1); r(pd, 14, 21, 2, 1);
-  r("#2a1d18", 6, 21, 8, 1); r("#ffc66b", 9, 21, 2, 1);
+  // estampas
+  if (es === 1) { for (const y of [16, 18, 20]) r("rgba(255,255,255,.4)", 6, y, 8, 1); for (const y of [16, 18]) { r("rgba(255,255,255,.4)", 4, y, 2, 1); r("rgba(255,255,255,.4)", 14, y, 2, 1); } }
+  if (es === 2) for (const [x, y] of [[7, 16], [11, 16], [9, 18], [12, 18], [7, 20], [11, 20]]) r("rgba(255,255,255,.55)", x, y, 1, 1);
+  if (es === 3) { r(BR, 9, 16, 2, 5); r(BR, 7, 18, 6, 1); for (const [x, y] of [[8, 17], [11, 17], [8, 19], [11, 19]]) r(BR, x, y, 1, 1); }
+  if (es === 4) { for (const y of [16, 19]) r("rgba(0,0,0,.2)", 6, y, 8, 1); for (const x of [8, 11]) r("rgba(0,0,0,.2)", x, 15, 1, 6); }
+  if (es === 5) { r("#ffd34d", 9, 16, 2, 1); r("#ffd34d", 8, 17, 4, 2); r("#ffd34d", 9, 19, 2, 1); }
+  r("#2a1d18", 6, 21, 8, 1); r(OURO, 9, 21, 2, 1);
   r(pd, 8, 15, 4, 1); r(camd, 7, 15, 1, 1); r(camd, 12, 15, 1, 1);
+  // enfeites do corpo
+  if (en === 1) { r(OURO, 7, 15, 1, 1); r(OURO, 12, 15, 1, 1); }
+  if (en === 2) { r(ACE, 9, 16, 2, 1); r(ACE, 9, 17, 2, 3); r(ACED, 10, 17, 1, 3); }
+  if (en === 3) { r(ACE, 7, 16, 2, 2); r(ACE, 11, 16, 2, 2); r(ACED, 9, 16, 2, 2); }
+  if (en === 4) { r("#3d6fc4", 11, 16, 1, 2); r(OURO, 10, 18, 3, 2); r(OURODK, 10, 20, 3, 1); }
+  if (en === 5) { r(ACE, 8, 15, 4, 1); r(OURO, 9, 16, 2, 2); r("#fff3b0", 9, 16, 1, 1); r(OURODK, 10, 17, 1, 1); }
 
-  // cabeça
+  // ---- cabeça ----
   r(pele, 4, 9, 1, 2); r(pele, 15, 9, 1, 2);
   r(pele, 5, 6, 10, 8); r(pele, 6, 5, 8, 1); r(pele, 6, 14, 8, 1);
   r(pd, 6, 14, 8, 1); r(pd, 14, 8, 1, 5);
   if (est === 0) r(pl, 7, 5, 3, 1);
-  const sobr = est === 0 ? mistura(pele, -0.4) : cabd;
-  r(sobr, 7, 8, 2, 1); r(sobr, 11, 8, 2, 1);
-  r(olho, 7, 9, 2, 2); r(olho, 11, 9, 2, 2);
-  r(brilho, 7, 9, 1, 1); r(brilho, 11, 9, 1, 1);
   r("rgba(230,90,100,.4)", 6, 11, 2, 1); r("rgba(230,90,100,.4)", 12, 11, 2, 1);
-  r(boca, 8, 12, 1, 1); r(boca, 11, 12, 1, 1); r(boca, 9, 13, 2, 1);
 
-  // cabelo da frente
-  if (est === 1 || est === 2) {
+  // rosto (olhos, sobrancelhas, boca)
+  const sobr = est === 0 ? mistura(pele, -0.4) : cabd;
+  const olhos = () => { r(olho, 7, 9, 2, 2); r(olho, 11, 9, 2, 2); r(brilho, 7, 9, 1, 1); r(brilho, 11, 9, 1, 1); };
+  const sobrs = () => { r(sobr, 7, 8, 2, 1); r(sobr, 11, 8, 2, 1); };
+  if (ro === 1) { olhos(); sobrs(); r(boca, 8, 13, 4, 1); }
+  else if (ro === 2) { olhos(); r(sobr, 7, 8, 1, 1); r(sobr, 8, 9, 1, 1); r(sobr, 12, 8, 1, 1); r(sobr, 11, 9, 1, 1); r(boca, 9, 12, 2, 1); r(boca, 8, 13, 1, 1); r(boca, 11, 13, 1, 1); }
+  else if (ro === 3) { r(olho, 7, 9, 2, 3); r(olho, 11, 9, 2, 3); r(brilho, 7, 9, 1, 1); r(brilho, 11, 9, 1, 1); sobrs(); r(dentro, 9, 12, 2, 2); }
+  else if (ro === 4) { r(olho, 7, 9, 2, 2); r(brilho, 7, 9, 1, 1); r(olho, 11, 10, 2, 1); sobrs(); r(boca, 8, 12, 1, 1); r(boca, 11, 12, 1, 1); r(boca, 9, 13, 2, 1); }
+  else if (ro === 5) { for (const x of [6, 11]) { r(olho, x, 10, 1, 1); r(olho, x + 1, 9, 1, 1); r(olho, x + 2, 10, 1, 1); } r(dentro, 8, 12, 4, 2); r(BR, 8, 12, 4, 1); }
+  else if (ro === 6) { olhos(); sobrs(); r("#8fd3ff", 7, 11, 1, 2); r(boca, 9, 12, 2, 1); r(boca, 8, 13, 1, 1); r(boca, 11, 13, 1, 1); }
+  else if (ro === 7) { olhos(); r(pd, 7, 9, 2, 1); r(pd, 11, 9, 2, 1); sobrs(); r(boca, 8, 13, 3, 1); r(boca, 11, 12, 1, 1); }
+  else { olhos(); sobrs(); r(boca, 8, 12, 1, 1); r(boca, 11, 12, 1, 1); r(boca, 9, 13, 2, 1); }
+
+  // detalhes do rosto
+  if (de === 1) { for (const [x, y] of [[6, 10], [6, 12], [7, 12], [13, 10], [13, 12], [12, 12], [9, 11], [10, 11]]) r(mistura(pele, -0.3), x, y, 1, 1); }
+  if (de === 2) { r(pelo, 8, 11, 4, 1); r(pelo, 7, 12, 1, 1); r(pelo, 12, 12, 1, 1); }
+  if (de === 3) { r(pelo, 5, 11, 2, 4); r(pelo, 13, 11, 2, 4); r(pelo, 6, 14, 8, 1); r(pelo, 7, 15, 6, 1); r(pelo, 7, 13, 1, 1); r(pelo, 12, 13, 1, 1); r(mistura(pelo, 0.25), 6, 12, 1, 1); r(mistura(pelo, 0.25), 13, 12, 1, 1); }
+  if (de === 4) { r(pelo, 8, 14, 4, 1); r(pelo, 9, 15, 2, 1); }
+  if (de === 5) r("#b5483f", 6, 8, 1, 4);
+  if (de === 6) { r("#e04a4a", 9, 11, 2, 1); r("#ff9a9a", 9, 11, 1, 1); }
+  if (de === 7) { r("#9fd3f5", 12, 11, 3, 2); r("#6aa8d0", 13, 11, 1, 2); }
+
+  // ---- cabelo da frente ----
+  const curto = () => {
     r(cab, 6, 3, 8, 1); r(cab, 5, 4, 10, 3); r(cab, 5, 7, 1, 3); r(cab, 14, 7, 1, 3);
-    r(cab, 6, 7, est === 2 ? 8 : 7, 1); r(cab, 6, 8, 1, 1);
-    r(cabl, 8, 4, 3, 1); r(cabd, 12, 6, 2, 1);
-    if (est === 2) { r(cab, 4, 7, 2, 8); r(cab, 14, 7, 2, 8); r(cabd, 4, 12, 1, 3); r(cabd, 15, 12, 1, 3); }
-  }
+    r(cab, 6, 7, 7, 1); r(cab, 6, 8, 1, 1); r(cabl, 8, 4, 3, 1); r(cabd, 12, 6, 2, 1);
+  };
+  if (est === 1) curto();
+  if (est === 2) { curto(); r(cab, 13, 7, 1, 1); r(cab, 4, 7, 2, 8); r(cab, 14, 7, 2, 8); r(cabd, 4, 12, 1, 3); r(cabd, 15, 12, 1, 3); }
   if (est === 3) { r(cab, 8, 4, 4, 3); r(cab, 9, 1, 2, 4); r(cabl, 9, 1, 1, 3); r(cabd, 10, 3, 1, 3); }
   if (est === 4) {
     r(cab, 5, 4, 10, 3); r(cab, 6, 3, 9, 1); r(cab, 9, 2, 7, 1); r(cab, 12, 1, 4, 1);
     r(cab, 5, 7, 1, 3); r(cab, 14, 7, 1, 3); r(cab, 6, 7, 3, 1);
     r(cabl, 8, 4, 3, 1); r(cabl, 11, 2, 3, 1); r(cabd, 12, 6, 2, 1);
   }
+  if (est === 5) { curto(); r(cab, 8, 1, 4, 2); r(cabl, 9, 1, 1, 1); r(cabd, 11, 2, 1, 1); }
+  if (est === 6) {
+    r(cab, 6, 3, 8, 1); r(cab, 5, 4, 10, 4); r(cab, 5, 8, 1, 2); r(cab, 14, 8, 1, 2);
+    r(cabd, 6, 7, 8, 1); r(cabl, 7, 4, 4, 1);
+  }
+  if (est === 7) { curto(); r(VERM, 15, 7, 2, 1); }
+  if (est === 8) {
+    r(cab, 6, 1, 8, 1); r(cab, 4, 2, 12, 2); r(cab, 3, 4, 14, 4); r(cab, 3, 8, 3, 3); r(cab, 14, 8, 3, 3);
+    r(cab, 6, 7, 7, 1); r(cab, 6, 8, 1, 1);
+    r(cabl, 6, 2, 4, 1); r(cabl, 5, 4, 2, 1);
+    for (const [x, y] of [[5, 5], [8, 3], [12, 4], [15, 6], [10, 6], [4, 9]]) r(cabd, x, y, 1, 1);
+  }
+  if (est === 9) {
+    r(cab, 5, 4, 10, 3); r(cab, 5, 2, 2, 2); r(cab, 8, 1, 2, 3); r(cab, 11, 2, 2, 2); r(cab, 13, 3, 2, 1);
+    r(cab, 5, 7, 1, 3); r(cab, 14, 7, 1, 3); r(cab, 6, 7, 7, 1);
+    r(cabl, 8, 1, 1, 2); r(cabl, 5, 2, 1, 1); r(cabd, 12, 6, 2, 1);
+  }
 
-  // acessórios
+  // ---- acessórios ----
   if (ac === 1) { // gorro de Natal
-    const R = "#c23b4c", Rd = "#8f2535", W = "#f4f7fb";
-    r(R, 6, 2, 8, 2); r(R, 5, 4, 10, 2); r(Rd, 5, 5, 10, 1); r(mistura(R, 0.3), 7, 2, 2, 1);
-    r(R, 14, 1, 2, 2); r(R, 16, 2, 2, 3); r(Rd, 17, 3, 1, 2);
-    r(W, 16, 5, 3, 3); r(mistura(W, -0.15), 18, 6, 1, 2);
-    r(W, 4, 6, 12, 2); r(mistura(W, -0.12), 4, 7, 12, 1);
+    r(VERM, 6, 2, 8, 2); r(VERM, 5, 4, 10, 2); r(VERMD, 5, 5, 10, 1); r(mistura(VERM, 0.3), 7, 2, 2, 1);
+    r(VERM, 14, 1, 2, 2); r(VERM, 16, 2, 2, 3); r(VERMD, 17, 3, 1, 2);
+    r(BR, 16, 5, 3, 3); r(mistura(BR, -0.15), 18, 6, 1, 2);
+    r(BR, 4, 6, 12, 2); r(mistura(BR, -0.12), 4, 7, 12, 1);
   }
   if (ac === 2) { // óculos
     const f = "#1f1f2b";
@@ -152,8 +213,48 @@ function boneco(cv, v) {
     r(M, 6, 1, 1, 4); r(M, 4, 2, 2, 1); r(M, 4, 1, 1, 1); r(Ml, 6, 1, 1, 2);
     r(M, 13, 1, 1, 4); r(M, 14, 2, 2, 1); r(M, 15, 1, 1, 1); r(Ml, 13, 1, 1, 2);
   }
+  if (ac === 5) { // coroa
+    r(OURO, 5, 3, 10, 2); r(OURODK, 5, 4, 10, 1); r(OURO, 5, 1, 2, 2); r(OURO, 9, 1, 2, 2); r(OURO, 13, 1, 2, 2);
+    r(VERM, 9, 3, 2, 1); r("#3d6fc4", 6, 3, 1, 1); r("#3f8f5f", 13, 3, 1, 1);
+  }
+  if (ac === 6) { // óculos escuros
+    const K = "#0a0d14";
+    r(K, 6, 8, 8, 1); r(K, 6, 9, 4, 2); r(K, 10, 9, 4, 2); r("#5a6ca8", 7, 9, 1, 1); r("#5a6ca8", 11, 9, 1, 1);
+    r(K, 5, 9, 1, 1); r(K, 14, 9, 1, 1);
+  }
+  if (ac === 7) { // pisca-pisca
+    r("#2a3a2a", 5, 5, 10, 1);
+    [[6, "#ff5252"], [8, "#ffd34d"], [11, "#4fd16b"], [13, "#4da3ff"]].forEach(([x, c]) => { r(c, x, 6, 1, 2); r("rgba(255,255,255,.6)", x, 6, 1, 1); });
+  }
+  if (ac === 8) { // fones de ouvido
+    const F = "#3a3f4a";
+    r(F, 4, 2, 12, 1); r(F, 4, 3, 1, 5); r(F, 15, 3, 1, 5);
+    r(VERM, 3, 8, 2, 4); r(VERM, 15, 8, 2, 4); r(mistura(VERM, 0.35), 3, 8, 1, 1); r(mistura(VERM, 0.35), 15, 8, 1, 1);
+  }
+  if (ac === 9) { // tapa-olho
+    r("#0a0d14", 5, 8, 10, 1); r("#0a0d14", 6, 9, 4, 3);
+  }
+  if (ac === 10) { // auréola
+    r("#ffe27a", 8, 1, 4, 1); r("#ffe27a", 6, 2, 2, 1); r("#ffe27a", 12, 2, 2, 1); r("#ffe27a", 8, 3, 4, 1);
+  }
+  if (ac === 11) { // orelhas de gato
+    const ct = est === 0 ? "#5a5f6b" : cab, rosa = "#e58fb0";
+    r(ct, 5, 1, 1, 1); r(ct, 5, 2, 1, 1); r(rosa, 6, 2, 1, 1); r(ct, 5, 3, 3, 1);
+    r(ct, 14, 1, 1, 1); r(ct, 14, 2, 1, 1); r(rosa, 13, 2, 1, 1); r(ct, 12, 3, 3, 1);
+  }
+  if (ac === 12) { // chapéu de mago
+    const P = "#5b3f9e", Pd = "#3d2a72";
+    r(P, 9, 1, 3, 1); r(P, 12, 1, 2, 1); r(P, 8, 2, 4, 1); r(P, 7, 3, 6, 1); r(P, 6, 4, 8, 1);
+    r(P, 4, 5, 12, 2); r(Pd, 4, 6, 12, 1); r("#ffc66b", 6, 4, 8, 1);
+    r("#ffe27a", 9, 3, 1, 1); r("#ffe27a", 11, 2, 1, 1);
+  }
+  if (ac === 13) { // bandana
+    r(VERM, 5, 5, 10, 2); r(VERMD, 5, 7, 10, 1);
+    for (const [x, y] of [[7, 5], [10, 6], [13, 5], [8, 6]]) r(BR, x, y, 1, 1);
+    r(VERM, 3, 5, 2, 3); r(VERM, 2, 8, 1, 2); r(VERM, 4, 8, 1, 1);
+  }
 
-  // contorno escuro em volta de tudo
+  // ---- contorno escuro em volta de tudo ----
   const img = g.getImageData(0, 0, L, A).data;
   const cheio = (x, y) => x >= 0 && y >= 0 && x < L && y < A && img[(y * L + x) * 4 + 3] > 40;
   const borda = [];
@@ -181,6 +282,7 @@ function telaSenha() {
 
 async function carregar() {
   estado = await api("fichas");
+  for (const f of estado.fichas) f.visual = visualDe(f.visual);
   if (estado.adm) return telaAdmin();
   ficha = estado.fichas[0];
   telaFicha();
@@ -236,9 +338,10 @@ function telaFicha() {
   boneco($("#eu"), ficha.visual);
   const c = $("#corpo");
   if (aba === 0) {
-    c.innerHTML = OPC.map(([nome, o], i) => {
+    c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div>` + OPC.map(([nome, o, cores], i) => {
       const v = ficha.visual[i];
-      return `<div class="linha"><span>${nome}</span><button data-v="${i}" data-d="-1" aria-label="${nome}: anterior">&lt;</button><b>${o[v] ?? v + 1}</b><button data-v="${i}" data-d="1" aria-label="${nome}: próximo">&gt;</button></div>`;
+      const rotulo = cores ? `<span class="amostra" style="background:${cores[v]}"></span> ${v + 1}` : (o[v] ?? v + 1);
+      return `<div class="linha"><span>${nome}</span><button data-v="${i}" data-d="-1" aria-label="${nome}: anterior">&lt;</button><b>${rotulo}</b><button data-v="${i}" data-d="1" aria-label="${nome}: próximo">&gt;</button></div>`;
     }).join("");
   } else {
     c.innerHTML = `<p>Todo atributo começa em d6. Pontos para subir o dado: <b>${estado.adm ? "livre (mestre)" : limite - gastos}</b></p>` +
@@ -252,7 +355,9 @@ function telaFicha() {
       const lados = DADOS[ficha.atributos[d.r]];
       return aviso(`${ATR[d.r]} (d${lados}): saiu ${1 + Math.floor(Math.random() * lados)}`);
     }
-    if (d.v) {
+    if (d.sortear) {
+      ficha.visual = OPC.map(([, o]) => Math.floor(Math.random() * (o.length || o)));
+    } else if (d.v) {
       const o = OPC[d.v][1], n = o.length || o;
       ficha.visual[d.v] = (ficha.visual[d.v] + +d.d + n) % n;
     } else {
