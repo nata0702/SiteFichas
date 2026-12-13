@@ -34,6 +34,19 @@ canvas{image-rendering:pixelated;width:160px;height:240px}
 .atrs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:16px}
 .atr{white-space:nowrap}
 .atr button{padding:0 8px;line-height:1.3}
+textarea{width:100%;min-height:170px;resize:vertical;font:inherit;padding:8px 12px;border:2px solid var(--neve);background:var(--painel);color:var(--neve)}
+label{display:block;margin-top:14px;color:var(--lampada)}
+.contador{font-size:14px;opacity:.7;text-align:right}
+.texto{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--painel);padding:12px;margin:6px 0 14px;min-height:3em}
+h2{color:var(--lampada);font-size:20px;margin:18px 0 4px}
+.medidor{display:flex;gap:8px;align-items:center;margin:8px 0}
+.medidor>span{min-width:96px}
+.barra{position:relative;flex:1;height:24px;border:2px solid var(--neve);background:#0a0f1c}
+.barra i{display:block;height:100%}
+.barra.vida i{background:#d14b5d}
+.barra.san i{background:#6a8cff}
+.barra em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;text-shadow:0 1px 0 #000,1px 0 0 #000}
+.selo{color:var(--lampada);margin:4px 0}
 #msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite)}
 </style>
 </head>
@@ -57,6 +70,11 @@ const OPC = [
   ["Estampa da blusa", ["lisa", "listras", "bolinhas", "floco de neve", "xadrez", "estrela"]],
   ["Enfeite", ["nada", "capa", "gravata", "gravata-borboleta", "medalha", "sino"]]
 ];
+// Vida e Sanidade saem dos atributos (mesma conta de src/index.js).
+// Ordem dos atributos: Força, Agilidade, Astúcia, Carisma, Coragem.
+const BASE_VIDA = 4, BASE_SAN = 4;
+const maxVida = (a) => BASE_VIDA + DADOS[a[0]] + DADOS[a[1]]; // Força + Agilidade
+const maxSan = (a) => BASE_SAN + DADOS[a[2]] + DADOS[a[4]]; // Astúcia + Coragem
 const PADRAO = [0, 1, 0, 0, 3, 6, 0, 0, 0, 0, 0];
 // fichas antigas têm menos itens: completa com o padrão
 const visualDe = (v) => PADRAO.map((d, i) => (Number.isInteger(v?.[i]) ? v[i] : d));
@@ -297,7 +315,7 @@ function telaAdmin() {
     const el = document.createElement("div");
     el.className = "cartao";
     const nome = esc(f.nome);
-    el.innerHTML = `<canvas></canvas><div><b>${nome}</b><br>Senha: ${esc(f.senha)}<span class="atrs">${ATR.map((a, i) =>
+    el.innerHTML = `<canvas></canvas><div><b>${nome}</b>${f.pronta ? " (finalizada)" : ""}<br>Senha: ${esc(f.senha)}<span class="atrs">${ATR.map((a, i) =>
       `<span class="atr">${a} <button data-a="${i}" data-d="-1" aria-label="Diminuir ${a} de ${nome}">-</button> <b data-n="${i}">d${DADOS[f.atributos[i]]}</b> <button data-a="${i}" data-d="1" aria-label="Aumentar ${a} de ${nome}">+</button></span>`).join("")}</span></div><button class="abrir">Abrir</button><button class="perigo apagar">Apagar</button>`;
     boneco(el.querySelector("canvas"), f.visual);
     const abrir = el.querySelector(".abrir"), apagar = el.querySelector(".apagar");
@@ -327,33 +345,72 @@ function telaAdmin() {
   $("#sair").onclick = sair;
 }
 
+function barras(editavel) {
+  const vm = maxVida(ficha.atributos), sm = maxSan(ficha.atributos);
+  const v = Math.max(0, vm - (ficha.dano || 0)), sa = Math.max(0, sm - (ficha.abalo || 0));
+  const medidor = (rot, cur, max, cls, k) => `<div class="medidor"><span>${rot}</span>${editavel ? `<button data-e="${k}" data-d="1" aria-label="${rot}: perder 1">-</button>` : ""}<div class="barra ${cls}" role="progressbar" aria-label="${rot}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${cur}"><i style="width:${max ? (cur / max) * 100 : 0}%"></i><em>${cur}/${max}</em></div>${editavel ? `<button data-e="${k}" data-d="-1" aria-label="${rot}: recuperar 1">+</button>` : ""}</div>`;
+  return medidor("Vida", v, vm, "vida", "dano") + medidor("Sanidade", sa, sm, "san", "abalo");
+}
+
 function telaFicha() {
   const soma = () => ficha.atributos.reduce((a, b) => a + b);
   const gastos = soma();
   const limite = ficha.pontos ?? estado.pontos;
+  const travada = ficha.pronta && !estado.adm; // jogador com ficha finalizada: só vê
+  const abas = travada ? ["Ficha"] : ["Aparência", "Atributos", "História"];
+  if (aba >= abas.length) aba = 0;
   tela.innerHTML = `<h1>${esc(ficha.nome)}</h1>
-  <div class="linha">${["Aparência", "Atributos"].map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
+  <div class="linha">${abas.map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
+  ${estado.adm && ficha.pronta ? `<p class="selo">Ficha finalizada pelo jogador.</p>` : ""}
+  ${barras(estado.adm)}
   <div class="cena"><canvas id="eu"></canvas></div><div id="corpo"></div>
-  <div class="linha"><button id="salvar">Salvar ficha</button><button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
+  <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button><button id="finalizar">Finalizar ficha</button>`}${estado.adm && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
   boneco($("#eu"), ficha.visual);
   const c = $("#corpo");
-  if (aba === 0) {
+  const linhaAtr = (a, i, edita) => `<div class="linha"><span>${a}</span>${edita ? `<button data-a="${i}" data-d="-1" aria-label="Diminuir ${a}">-</button>` : ""}<b>d${DADOS[ficha.atributos[i]]}</b>${edita ? `<button data-a="${i}" data-d="1" aria-label="Aumentar ${a}">+</button>` : ""}<button data-r="${i}">Rolar</button></div>`;
+  if (travada) {
+    c.innerHTML = `<p>Ficha finalizada: só o mestre pode alterar.</p>` + ATR.map((a, i) => linhaAtr(a, i, false)).join("") +
+      `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>
+      <h2>História</h2><div class="texto">${esc(ficha.historia || "(em branco)")}</div>
+      <h2>Personalidade</h2><div class="texto">${esc(ficha.personalidade || "(em branco)")}</div>`;
+  } else if (aba === 0) {
     c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div>` + OPC.map(([nome, o, cores], i) => {
       const v = ficha.visual[i];
       const rotulo = cores ? `<span class="amostra" style="background:${cores[v]}"></span> ${v + 1}` : (o[v] ?? v + 1);
       return `<div class="linha"><span>${nome}</span><button data-v="${i}" data-d="-1" aria-label="${nome}: anterior">&lt;</button><b>${rotulo}</b><button data-v="${i}" data-d="1" aria-label="${nome}: próximo">&gt;</button></div>`;
     }).join("");
-  } else {
+  } else if (aba === 1) {
     c.innerHTML = `<p>Todo atributo começa em d6. Pontos para subir o dado: <b>${estado.adm ? "livre (mestre)" : limite - gastos}</b></p>` +
-      ATR.map((a, i) => `<div class="linha"><span>${a}</span><button data-a="${i}" data-d="-1" aria-label="Diminuir ${a}">-</button><b>d${DADOS[ficha.atributos[i]]}</b><button data-a="${i}" data-d="1" aria-label="Aumentar ${a}">+</button><button data-r="${i}">Rolar</button></div>`).join("") +
-      `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>`;
+      ATR.map((a, i) => linhaAtr(a, i, true)).join("") +
+      `<p>Vida = ${BASE_VIDA} + Força + Agilidade. Sanidade = ${BASE_SAN} + Astúcia + Coragem (valor de cada dado).</p>
+      <p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>`;
+  } else {
+    c.innerHTML = `<label for="hist">História</label><textarea id="hist" maxlength="3000" placeholder="De onde você veio? O que te trouxe até aqui?"></textarea><div class="contador" id="ch"></div>
+      <label for="pers">Personalidade</label><textarea id="pers" maxlength="1500" placeholder="Como você é? Medos, manias, jeito de falar..."></textarea><div class="contador" id="cp"></div>`;
+    for (const [id, campo, cont, max] of [["#hist", "historia", "#ch", 3000], ["#pers", "personalidade", "#cp", 1500]]) {
+      const t = $(id), n = $(cont);
+      t.value = ficha[campo] || "";
+      const mostra = () => (n.textContent = `${t.value.length}/${max}`);
+      mostra();
+      t.oninput = () => { ficha[campo] = t.value; mostra(); aviso("Falta salvar."); };
+    }
   }
-  tela.querySelectorAll("button:not(#salvar):not(#voltar)").forEach((b) => (b.onclick = () => {
+  tela.querySelectorAll("button[data-aba],button[data-r],button[data-sortear],button[data-v],button[data-a],button[data-e]").forEach((b) => (b.onclick = async () => {
     const d = b.dataset;
     if (d.aba) { aba = +d.aba; return telaFicha(); }
     if (d.r) {
       const lados = DADOS[ficha.atributos[d.r]];
       return aviso(`${ATR[d.r]} (d${lados}): saiu ${1 + Math.floor(Math.random() * lados)}`);
+    }
+    if (d.e) { // só o mestre: mexe na vida atual e na sanidade atual
+      const max = d.e === "dano" ? maxVida(ficha.atributos) : maxSan(ficha.atributos);
+      const novo = Math.min(max, Math.max(0, (ficha[d.e] || 0) + +d.d));
+      if (novo === (ficha[d.e] || 0)) return;
+      const antes = ficha[d.e];
+      ficha[d.e] = novo;
+      try { await api("fichas/" + ficha.id + "/estado", "PUT", { dano: ficha.dano, abalo: ficha.abalo }); aviso(""); }
+      catch { ficha[d.e] = antes; }
+      return telaFicha();
     }
     if (d.sortear) {
       ficha.visual = OPC.map(([, o]) => Math.floor(Math.random() * (o.length || o)));
@@ -368,10 +425,31 @@ function telaFicha() {
     aviso("Falta salvar.");
     telaFicha();
   }));
-  $("#salvar").onclick = async () => {
+  const salvar = $("#salvar");
+  if (salvar) salvar.onclick = async () => {
     await api("fichas/" + ficha.id, "PUT", ficha);
     ficha.pontos = Math.max(estado.pontos, soma());
     aviso("Ficha salva.");
+  };
+  const fin = $("#finalizar");
+  if (fin) fin.onclick = async () => {
+    if (fin.textContent === "Finalizar ficha") {
+      fin.textContent = "Confirmar? Depois só dá pra ver";
+      return aviso(estado.adm ? "Clique de novo para finalizar." : "Depois de finalizar você não consegue mais mudar a ficha.");
+    }
+    await api("fichas/" + ficha.id + "/finalizar", "PUT", ficha);
+    ficha.pontos = Math.max(estado.pontos, soma());
+    ficha.pronta = true;
+    aba = 0;
+    aviso("Ficha finalizada.");
+    telaFicha();
+  };
+  const reabrir = $("#reabrir");
+  if (reabrir) reabrir.onclick = async () => {
+    await api("fichas/" + ficha.id + "/reabrir", "PUT", {});
+    ficha.pronta = false;
+    aviso("Ficha reaberta.");
+    telaFicha();
   };
   $("#voltar").onclick = () => { aviso(""); estado.adm ? carregar() : sair(); };
 }

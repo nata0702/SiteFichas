@@ -4,6 +4,13 @@ import { DurableObject } from "cloudflare:workers";
 const HASH_ADMIN = "41fbab44c6fe1dfad51d7114af870646ba9298233ca0d8f427ca3a9e69ecb893";
 const PONTOS = 5; // pontos que o jogador distribui (cada um sobe um dado)
 
+// Vida e Sanidade saem dos atributos (ordem: Força, Agilidade, Astúcia, Carisma, Coragem).
+// Máximo = BASE + lados do dado de cada atributo listado. Mude aqui (e igual em public/index.html).
+const DADOS = [6, 8, 10, 12];
+const BASE_VIDA = 4, BASE_SAN = 4;
+const maxVida = (a) => BASE_VIDA + DADOS[a[0]] + DADOS[a[1]]; // Força + Agilidade
+const maxSan = (a) => BASE_SAN + DADOS[a[2]] + DADOS[a[4]]; // Astúcia + Coragem
+
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -15,6 +22,10 @@ export class Sala extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.q("CREATE TABLE IF NOT EXISTS fichas (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, senha TEXT UNIQUE, visual TEXT, atributos TEXT)");
+    // colunas novas (bancos antigos recebem aqui; se já existir, o erro é ignorado)
+    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0"]) {
+      try { this.q("ALTER TABLE fichas ADD COLUMN " + c); } catch {}
+    }
     this.q("CREATE TABLE IF NOT EXISTS segredo (v TEXT)");
     this.q("CREATE TABLE IF NOT EXISTS erros (ip TEXT, t INTEGER)");
     if (!this.q("SELECT v FROM segredo").length) this.q("INSERT INTO segredo VALUES (?)", hex(crypto.getRandomValues(new Uint8Array(32))));
@@ -42,11 +53,16 @@ export class Sala extends DurableObject {
     const atributos = JSON.parse(f.atributos);
     // se o mestre subiu os dados além do padrão, o jogador mantém esse total
     const pontos = Math.max(PONTOS, atributos.reduce((a, b) => a + b, 0));
-    return { id: f.id, nome: f.nome, visual: JSON.parse(f.visual), atributos, pontos, ...(adm && { senha: f.senha }) };
+    return {
+      id: f.id, nome: f.nome, visual: JSON.parse(f.visual), atributos, pontos,
+      historia: f.historia || "", personalidade: f.personalidade || "", pronta: !!f.pronta,
+      dano: f.dano || 0, abalo: f.abalo || 0,
+      ...(adm && { senha: f.senha }),
+    };
   }
 
   async fetch(req) {
-    const [, , rota, alvo] = new URL(req.url).pathname.split("/");
+    const [, , rota, alvo, sub] = new URL(req.url).pathname.split("/");
     const m = req.method;
     const corpo = m === "POST" || m === "PUT" ? (await req.json().catch(() => null)) || {} : {};
 
@@ -86,12 +102,32 @@ export class Sala extends DurableObject {
     const id = Number(alvo);
     if (!adm && id !== Number(eu)) return json({ erro: "Sem permissão." }, 403);
     if (m === "PUT") {
+      const f = this.q("SELECT * FROM fichas WHERE id = ?", id)[0];
+      if (!f) return json({ erro: "Ficha não encontrada." }, 404);
+      if (sub === "reabrir" || sub === "estado") {
+        if (!adm) return json({ erro: "Sem permissão." }, 403);
+        if (sub === "reabrir") this.q("UPDATE fichas SET pronta = 0 WHERE id = ?", id);
+        else {
+          const at = JSON.parse(f.atributos);
+          const dano = Math.min(maxVida(at), Math.max(0, parseInt(corpo.dano, 10) || 0));
+          const abalo = Math.min(maxSan(at), Math.max(0, parseInt(corpo.abalo, 10) || 0));
+          this.q("UPDATE fichas SET dano = ?, abalo = ? WHERE id = ?", dano, abalo, id);
+        }
+        return json({ ok: true });
+      }
+      // ficha finalizada: o jogador não altera mais nada
+      if (!adm && f.pronta) return json({ erro: "Ficha finalizada. Só o mestre pode reabrir." }, 403);
       const at = lista(corpo.atributos, 5, 3);
       if (!adm) {
-        const atual = JSON.parse(this.q("SELECT atributos FROM fichas WHERE id = ?", id)[0]?.atributos || "[]").reduce((a, b) => a + b, 0);
+        const atual = JSON.parse(f.atributos).reduce((a, b) => a + b, 0);
         if (at.reduce((a, b) => a + b) > Math.max(PONTOS, atual)) return json({ erro: "Pontos demais." }, 400);
       }
-      this.q("UPDATE fichas SET visual = ?, atributos = ? WHERE id = ?", JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), id);
+      const historia = typeof corpo.historia === "string" ? corpo.historia.slice(0, 3000) : f.historia || "";
+      const personalidade = typeof corpo.personalidade === "string" ? corpo.personalidade.slice(0, 1500) : f.personalidade || "";
+      // se os atributos mudaram, o dano/abalo nunca passa do novo máximo
+      const dano = Math.min(f.dano || 0, maxVida(at)), abalo = Math.min(f.abalo || 0, maxSan(at));
+      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ? WHERE id = ?",
+        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, id);
       return json({ ok: true });
     }
     if (m === "DELETE" && adm) {
