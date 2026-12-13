@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 // Hash da senha do admin. Se existir o secret ADMIN_SENHA na Cloudflare, ele vale no lugar.
 const HASH_ADMIN = "41fbab44c6fe1dfad51d7114af870646ba9298233ca0d8f427ca3a9e69ecb893";
-const PONTOS = 6; // pontos que o jogador distribui (cada um sobe um dado)
+const PONTOS = 5; // pontos que o jogador distribui (cada um sobe um dado)
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
