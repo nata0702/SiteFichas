@@ -21,12 +21,18 @@ const inventario = (v) =>
     }))
     .filter((x) => x.nome);
 
-// ataques: lista de { nome, dano } (dano é texto livre, ex.: "1d4")
+// ataques: lista de { nome, dano, crit, cv } (dano é texto livre, ex.: "1d4")
+// crit = o que acontece quando os dados tiram o máximo; cv = número usado por alguns tipos
+const CRITS = ["dado", "soma", "rola", "maximo", "dobro", "nada"];
 const ataques = (v) =>
   (Array.isArray(v) ? v : []).slice(0, 30)
-    .map((x) => ({ nome: limpo(x?.nome, 40), dano: limpo(x?.dano, 20) }))
+    .map((x) => ({
+      nome: limpo(x?.nome, 40), dano: limpo(x?.dano, 20),
+      crit: CRITS.includes(x?.crit) ? x.crit : "dado",
+      cv: Math.min(99, Math.max(1, parseInt(x?.cv, 10) || 1)),
+    }))
     .filter((x) => x.nome);
-const ATAQUES_PADRAO = [{ nome: "Soco", dano: "1d4" }];
+const ATAQUES_PADRAO = [{ nome: "Soco", dano: "1d4", crit: "dado", cv: 1 }];
 // tipos de ficha: pj (jogador, entra com senha), npc e monstro (só o mestre vê)
 const TIPOS = ["pj", "npc", "monstro"];
 const EXTRA_MIN = -20, EXTRA_MAX = 500;
