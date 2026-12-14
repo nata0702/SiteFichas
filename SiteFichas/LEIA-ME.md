@@ -16,7 +16,10 @@ Para mudar a quantidade de pontos: `PONTOS` em src/index.js.
 Força, Agilidade, Vigor, Carisma e Coragem (todos começam em d6).
 
 ## Abas da ficha
-Aparência (inclui a altura, de 1,40 m a 2,10 m), Atributos, Inventário e História (história e personalidade).
+Aparência (inclui o corpo: baixo, médio ou alto; o boneco fica com as pernas mais curtas ou mais longas), Atributos, Inventário (sub-abas Itens e Ataques) e História (história e personalidade).
+
+## Ataques
+No Inventário, sub-aba Ataques. Todo personagem começa com o Soco (1d4). Dá pra criar, editar e remover ataques (nome + dano, ex.: 1d4, 1d6+2) e rolar o dano.
 
 ## Vida, Sanidade e Carga
 Vida máxima = 6 + 2 x dado de Vigor.

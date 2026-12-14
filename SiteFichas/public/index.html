@@ -71,8 +71,7 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 .item input[type=number]{width:72px;padding:8px 6px}
 .barra.carga i{background:repeating-linear-gradient(90deg,#b08a3c 0 6px,#8a6a2a 6px 8px)}
 .barra.carga.sobre i{background:repeating-linear-gradient(90deg,#9b1c26 0 6px,#6e0f18 6px 8px)}
-.regua{position:absolute;left:0;bottom:0;top:0;width:44px;z-index:3;pointer-events:none}
-.regua span{position:absolute;left:0;width:100%;border-top:1px solid #ffffff44;font-size:12px;color:#ffffff77;padding-left:3px;line-height:1}
+.item input[data-di]{width:96px;min-width:0;flex:none}
 #msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite);font-style:italic}
 /* sanidade baixa (30% ou menos): a ficha começa a falhar */
 .louco .barra.san{animation:pulsa 1.2s steps(1,end) infinite}
@@ -114,9 +113,19 @@ const maxVida = (a) => BASE_VIDA + 2 * DADOS[a[2]]; // 6 + 2 x dado de Vigor
 const maxSan = (a) => BASE_SAN + 2 * DADOS[a[4]]; // 6 + 2 x dado de Coragem
 const KG_POR_FORCA = 5;
 const capacidade = (a) => KG_POR_FORCA * DADOS[a[0]]; // kg que dá pra carregar: 5 x dado de Força
-const ALTURA_BASE = 170; // cm em que o boneco tem o tamanho "normal"
-const PX_POR_CM = (240 * 0.87) / ALTURA_BASE; // o desenho ocupa cerca de 87% do quadro (a régua usa isso)
-const metros = (cm) => (cm / 100).toFixed(2).replace(".", ",") + " m";
+// Corpo: 0 = baixo, 1 = médio, 2 = alto. O boneco é desenhado de verdade com as pernas mais curtas ou mais longas.
+const CORPOS = ["Baixo", "Médio", "Alto"];
+const EXTRA_PERNA = [-3, 0, 5]; // pixels a menos/a mais nas pernas
+const corpoDe = (f) => (Number.isInteger(f?.corpo) && f.corpo >= 0 && f.corpo <= 2 ? f.corpo : 1);
+// rola um dano escrito como 1d4, 2d6+1 ou só um número fixo
+const rolaDano = (txt) => {
+  const t = String(txt ?? "").replace(/\s/g, "");
+  if (/^\d{1,3}$/.test(t)) return { total: +t, dados: [+t] };
+  const m = t.match(/^(\d{0,2})d(\d{1,3})([+-]\d{1,3})?$/i);
+  if (!m || !+m[2]) return null;
+  const dados = Array.from({ length: +m[1] || 1 }, () => 1 + Math.floor(Math.random() * +m[2]));
+  return { total: dados.reduce((a, b) => a + b, 0) + (+m[3] || 0), dados };
+};
 const PADRAO = [0, 1, 0, 0, 3, 6, 0, 0, 0, 0, 0];
 // fichas antigas têm menos itens: completa com o padrão
 const visualDe = (v) => PADRAO.map((d, i) => (Number.isInteger(v?.[i]) ? v[i] : d));
@@ -175,7 +184,7 @@ document.addEventListener("click", (e) => {
   if (!b || b.id === "mudo") return;
   const d = b.dataset;
   if (d.aba) som("aba");
-  else if (d.r) som("dado");
+  else if (d.r || d.ra) som("dado");
   else if (d.e) som(+d.d > 0 ? (d.e === "dano" ? "dano" : "abalo") : "cura");
   else if (d.a) som(+d.d > 0 ? "sobe" : "desce");
   else som("clique");
@@ -184,7 +193,7 @@ const $ = (s) => document.querySelector(s);
 const tela = $("#tela");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const aviso = (t) => ($("#msg").textContent = t);
-let token = "", estado = null, ficha = null, aba = 0;
+let token = "", estado = null, ficha = null, aba = 0, subinv = 0;
 try { token = sessionStorage.getItem("t") || ""; } catch {}
 
 async function api(caminho, metodo = "GET", corpo) {
@@ -206,9 +215,11 @@ function mistura(h, k) {
 }
 
 // Boneco em grade de 20x30 pixels (cada pixel vira 8x8 na tela), com sombras e contorno.
-function boneco(cv, vis) {
-  const L = 20, A = 30;
+function boneco(cv, vis, corpo = 1, px = 8) {
+  const ex = EXTRA_PERNA[corpo] ?? 0; // alto = pernas mais compridas, baixo = mais curtas
+  const L = 20, A = 30 + ex;
   cv.width = L; cv.height = A;
+  cv.style.width = L * px + "px"; cv.style.height = A * px + "px";
   const g = cv.getContext("2d");
   const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const [p, est, cc, ol, bl, ca, ac, ro, de, es, en] = visualDe(vis);
@@ -223,13 +234,13 @@ function boneco(cv, vis) {
   const VERM = "#c23b4c", VERMD = "#8f2535", OURO = "#f2c14e", OURODK = "#b98a1f", BR = "#f4f7fb";
 
   // ---- atrás do corpo ----
-  if (en === 1) { r(ACE, 3, 15, 14, 11); r(ACED, 3, 15, 1, 11); r(ACED, 16, 15, 1, 11); r(ACED, 3, 23, 14, 3); }
+  if (en === 1) { r(ACE, 3, 15, 14, 11 + ex); r(ACED, 3, 15, 1, 11 + ex); r(ACED, 16, 15, 1, 11 + ex); r(ACED, 3, 23 + ex, 14, 3); }
   if (est === 2) { r(cabd, 3, 6, 14, 14); r(cabd, 4, 5, 12, 1); }
   if (est === 7) { r(cab, 15, 5, 2, 3); r(cab, 16, 8, 2, 5); r(cabd, 17, 9, 1, 3); }
 
   // ---- pernas e botas ----
-  r(cal, 7, 22, 3, 5); r(cal, 10, 22, 3, 5); r(cald, 9, 23, 1, 4); r(cald, 12, 22, 1, 5);
-  for (const x of [6, 10]) { r("#4a2e1e", x, 27, 4, 2); r("#6b4630", x, 27, 2, 1); r("#2a1a10", x, 28, 4, 1); }
+  r(cal, 7, 22, 3, 5 + ex); r(cal, 10, 22, 3, 5 + ex); r(cald, 9, 23, 1, 4 + ex); r(cald, 12, 22, 1, 5 + ex);
+  for (const x of [6, 10]) { r("#4a2e1e", x, 27 + ex, 4, 2); r("#6b4630", x, 27 + ex, 2, 1); r("#2a1a10", x, 28 + ex, 4, 1); }
 
   // ---- tronco, braços e mãos ----
   r(cam, 6, 15, 8, 7); r(camd, 12, 16, 2, 6); r(caml, 7, 16, 2, 1);
@@ -421,9 +432,7 @@ function telaAdmin() {
     const nome = esc(f.nome);
     el.innerHTML = `<canvas></canvas><div><b>${nome}</b>${f.pronta ? " (finalizada)" : ""}<br>Senha: ${esc(f.senha)}<span class="atrs">${ATR.map((a, i) =>
       `<span class="atr">${a} <button data-a="${i}" data-d="-1" aria-label="Diminuir ${a} de ${nome}">-</button> <b data-n="${i}">d${DADOS[f.atributos[i]]}</b> <button data-a="${i}" data-d="1" aria-label="Aumentar ${a} de ${nome}">+</button></span>`).join("")}</span></div><button class="abrir">Abrir</button><button class="perigo apagar">Apagar</button>`;
-    boneco(el.querySelector("canvas"), f.visual);
-    const k = (f.altura || ALTURA_BASE) / ALTURA_BASE, cvc = el.querySelector("canvas");
-    cvc.style.width = 60 * k + "px"; cvc.style.height = 90 * k + "px";
+    boneco(el.querySelector("canvas"), f.visual, corpoDe(f), 3);
     const abrir = el.querySelector(".abrir"), apagar = el.querySelector(".apagar");
     el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => {
       const i = +b.dataset.a, d = +b.dataset.d, novo = f.atributos[i] + d;
@@ -465,22 +474,21 @@ function telaFicha() {
   const travada = ficha.pronta && !estado.adm; // jogador com ficha finalizada: só vê
   const abas = travada ? ["Ficha"] : ["Aparência", "Atributos", "Inventário", "História"];
   ficha.inventario = ficha.inventario || [];
-  const altura = ficha.altura || ALTURA_BASE, k = altura / ALTURA_BASE;
+  const corpo = corpoDe(ficha);
+  ficha.ataques = ficha.ataques || [];
   const pesoTotal = () => Math.round(ficha.inventario.reduce((t, i) => t + i.peso * i.qtd, 0) * 10) / 10;
   const cargaHtml = () => {
     const cap = capacidade(ficha.atributos), p = pesoTotal(), sobre = p > cap;
     return `<div class="medidor"><span>Carga</span><div class="barra carga${sobre ? " sobre" : ""}" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${p}"><i style="width:${Math.min(100, cap ? (p / cap) * 100 : 0)}%"></i><em>${p}/${cap} kg</em></div></div>${sobre ? `<p class="selo">Sobrecarregado: você está lento.</p>` : ""}`;
   };
-  const regua = [100, 150, 200].map((cm) => `<span style="bottom:${Math.round(cm * PX_POR_CM)}px">${cm}</span>`).join("");
   if (aba >= abas.length) aba = 0;
   tela.innerHTML = `<h1>${esc(ficha.nome)}</h1>
   <div class="linha abas">${abas.map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
   ${estado.adm && ficha.pronta ? `<p class="selo">Ficha finalizada pelo jogador.</p>` : ""}
   ${barras(estado.adm)}
-  <div class="cena"><div class="regua" aria-hidden="true">${regua}</div><canvas id="eu"></canvas></div><div id="corpo"></div>
+  <div class="cena"><canvas id="eu"></canvas></div><div id="corpo"></div>
   <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button><button id="finalizar">Finalizar ficha</button>`}${estado.adm && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
-  boneco($("#eu"), ficha.visual);
-  $("#eu").style.width = 160 * k + "px"; $("#eu").style.height = 240 * k + "px";
+  boneco($("#eu"), ficha.visual, corpo, 8);
   // sanidade em 30% ou menos: a ficha começa a falhar (efeito visual)
   tela.className = maxSan(ficha.atributos) - (ficha.abalo || 0) <= maxSan(ficha.atributos) * 0.3 ? "louco" : "";
   const c = $("#corpo");
@@ -488,12 +496,13 @@ function telaFicha() {
   if (travada) {
     c.innerHTML = `<p>Seu destino está selado. Só o mestre pode mudá-lo.</p>` + ATR.map((a, i) => linhaAtr(a, i, false)).join("") +
       `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>
-      <p>Altura: <b>${metros(altura)}</b></p>
+      <p>Corpo: <b>${CORPOS[corpo]}</b></p>
       <h2>Inventário</h2><div id="carga">${cargaHtml()}</div><div class="texto">${ficha.inventario.length ? ficha.inventario.map((i) => `${i.qtd}x ${esc(i.nome)} (${Math.round(i.peso * i.qtd * 10) / 10} kg)`).join("\n") : "(vazio)"}</div>
+      <h2>Ataques</h2>${ficha.ataques.length ? ficha.ataques.map((a, i) => `<div class="linha"><span>${esc(a.nome)}</span><b>${esc(a.dano || "-")}</b><button data-ra="${i}">Rolar</button></div>`).join("") : `<div class="texto">(nenhum)</div>`}
       <h2>História</h2><div class="texto">${esc(ficha.historia || "(em branco)")}</div>
       <h2>Personalidade</h2><div class="texto">${esc(ficha.personalidade || "(em branco)")}</div>`;
   } else if (aba === 0) {
-    c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div><div class="linha"><span>Altura</span><button data-h="-1" aria-label="Altura: diminuir">&lt;</button><b>${metros(altura)}</b><button data-h="1" aria-label="Altura: aumentar">&gt;</button></div>` + OPC.map(([nome, o, cores], i) => {
+    c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div><div class="linha"><span>Corpo</span><button data-h="-1" aria-label="Corpo: anterior">&lt;</button><b>${CORPOS[corpo]}</b><button data-h="1" aria-label="Corpo: próximo">&gt;</button></div>` + OPC.map(([nome, o, cores], i) => {
       const v = ficha.visual[i];
       const rotulo = cores ? `<span class="amostra" style="background:${cores[v]}"></span> ${v + 1}` : (o[v] ?? v + 1);
       return `<div class="linha"><span>${nome}</span><button data-v="${i}" data-d="-1" aria-label="${nome}: anterior">&lt;</button><b>${rotulo}</b><button data-v="${i}" data-d="1" aria-label="${nome}: próximo">&gt;</button></div>`;
@@ -504,7 +513,15 @@ function telaFicha() {
       `<p>Vida = ${BASE_VIDA} + 2 x Vigor. Sanidade = ${BASE_SAN} + 2 x Coragem. Carga = ${KG_POR_FORCA} kg x Força (valor do dado).</p>
       <p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>`;
   } else if (aba === 2) {
-    c.innerHTML = `<div id="carga">${cargaHtml()}</div>` +
+    const sub = `<div class="linha abas">${["Itens", "Ataques"].map((n, i) => `<button data-sub="${i}" aria-pressed="${subinv === i}">${n}</button>`).join("")}</div>`;
+    if (subinv === 1) {
+      c.innerHTML = sub + (ficha.ataques.length ? "" : `<p>Nenhum ataque ainda.</p>`) +
+        ficha.ataques.map((at, i) => `<div class="item"><input data-na="${i}" value="${esc(at.nome)}" maxlength="40" placeholder="Ataque" aria-label="Nome do ataque ${i + 1}"><input data-di="${i}" value="${esc(at.dano)}" maxlength="20" placeholder="Dano" aria-label="Dano do ataque ${i + 1}"><button data-ra="${i}" aria-label="Rolar dano de ${esc(at.nome) || "ataque"}">Rolar</button><button data-rmat="${i}" aria-label="Remover ${esc(at.nome) || "ataque"}">x</button></div>`).join("") +
+        `<div class="linha"><button data-addat="1"${ficha.ataques.length >= 30 ? " disabled" : ""}>Criar ataque</button></div><p>Dano em dados: 1d4, 1d6+2, 2d6... ou um número fixo.</p>`;
+      c.querySelectorAll("input[data-na]").forEach((el) => (el.oninput = () => { ficha.ataques[+el.dataset.na].nome = el.value.slice(0, 40); aviso("Falta salvar."); }));
+      c.querySelectorAll("input[data-di]").forEach((el) => (el.oninput = () => { ficha.ataques[+el.dataset.di].dano = el.value.slice(0, 20); aviso("Falta salvar."); }));
+    } else {
+    c.innerHTML = sub + `<div id="carga">${cargaHtml()}</div>` +
       (ficha.inventario.length ? "" : `<p>Mochila vazia.</p>`) +
       ficha.inventario.map((it, i) => `<div class="item"><input data-ni="${i}" value="${esc(it.nome)}" maxlength="40" placeholder="Item" aria-label="Nome do item ${i + 1}"><input type="number" data-qi="${i}" value="${it.qtd}" min="1" max="99" aria-label="Quantidade"><span>x</span><input type="number" data-pi="${i}" value="${it.peso}" min="0" max="99.9" step="0.1" aria-label="Peso de cada unidade em kg"><span>kg</span><button data-rm="${i}" aria-label="Remover ${esc(it.nome) || "item"}">x</button></div>`).join("") +
       `<div class="linha"><button data-add="1"${ficha.inventario.length >= 40 ? " disabled" : ""}>Adicionar item</button></div><p>Peso de cada unidade em kg. O limite vem da Força.</p>`;
@@ -512,6 +529,7 @@ function telaFicha() {
     c.querySelectorAll("input[data-ni]").forEach((el) => (el.oninput = () => { ficha.inventario[+el.dataset.ni].nome = el.value.slice(0, 40); aviso("Falta salvar."); }));
     c.querySelectorAll("input[data-qi]").forEach((el) => (el.oninput = () => { ficha.inventario[+el.dataset.qi].qtd = Math.min(99, Math.max(1, parseInt(el.value, 10) || 1)); atualiza(); aviso("Falta salvar."); }));
     c.querySelectorAll("input[data-pi]").forEach((el) => (el.oninput = () => { ficha.inventario[+el.dataset.pi].peso = Math.min(99.9, Math.max(0, parseFloat(el.value) || 0)); atualiza(); aviso("Falta salvar."); }));
+    }
   } else {
     c.innerHTML = `<label for="hist">História</label><textarea id="hist" maxlength="3000" placeholder="De onde você veio? O que te trouxe até aqui?"></textarea><div class="contador" id="ch"></div>
       <label for="pers">Personalidade</label><textarea id="pers" maxlength="1500" placeholder="Como você é? Medos, manias, jeito de falar..."></textarea><div class="contador" id="cp"></div>`;
@@ -523,7 +541,7 @@ function telaFicha() {
       t.oninput = () => { ficha[campo] = t.value; mostra(); aviso("Falta salvar."); };
     }
   }
-  tela.querySelectorAll("button[data-aba],button[data-r],button[data-sortear],button[data-v],button[data-a],button[data-e],button[data-h],button[data-add],button[data-rm]").forEach((b) => (b.onclick = async () => {
+  tela.querySelectorAll("button[data-aba],button[data-r],button[data-sortear],button[data-v],button[data-a],button[data-e],button[data-h],button[data-add],button[data-rm],button[data-sub],button[data-ra],button[data-addat],button[data-rmat]").forEach((b) => (b.onclick = async () => {
     const d = b.dataset;
     if (d.aba) { aba = +d.aba; return telaFicha(); }
     if (d.r) {
@@ -540,6 +558,24 @@ function telaFicha() {
       catch { ficha[d.e] = antes; }
       return telaFicha();
     }
+    if (d.sub !== undefined) { subinv = +d.sub; return telaFicha(); }
+    if (d.ra !== undefined) {
+      const at = ficha.ataques[+d.ra], t = rolaDano(at.dano);
+      if (!t) return aviso(`${at.nome || "Ataque"}: o dano "${at.dano}" não é um dado (ex.: 1d4).`);
+      return aviso(`${at.nome || "Ataque"} (${at.dano}): dano ${t.total}${t.dados.length > 1 ? " [" + t.dados.join(", ") + "]" : ""}`);
+    }
+    if (d.addat) {
+      ficha.ataques.push({ nome: "", dano: "1d4" });
+      aviso("Falta salvar.");
+      telaFicha();
+      const nomes = document.querySelectorAll("input[data-na]");
+      return nomes[nomes.length - 1]?.focus();
+    }
+    if (d.rmat !== undefined) {
+      ficha.ataques.splice(+d.rmat, 1);
+      aviso("Falta salvar.");
+      return telaFicha();
+    }
     if (d.add) {
       ficha.inventario.push({ nome: "", peso: 1, qtd: 1 });
       telaFicha();
@@ -552,7 +588,7 @@ function telaFicha() {
       return telaFicha();
     }
     if (d.h) {
-      ficha.altura = Math.min(210, Math.max(140, altura + 5 * +d.h));
+      ficha.corpo = (corpo + +d.h + 3) % 3;
       aviso("Falta salvar.");
       return telaFicha();
     }
@@ -570,7 +606,7 @@ function telaFicha() {
     telaFicha();
   }));
   const salvar = $("#salvar");
-  const limpaInv = () => { ficha.inventario = ficha.inventario.filter((i) => i.nome.trim()); };
+  const limpaInv = () => { ficha.inventario = ficha.inventario.filter((i) => i.nome.trim()); ficha.ataques = ficha.ataques.filter((a) => a.nome.trim()); };
   if (salvar) salvar.onclick = async () => {
     limpaInv();
     await api("fichas/" + ficha.id, "PUT", ficha);

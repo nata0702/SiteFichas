@@ -21,6 +21,15 @@ const inventario = (v) =>
     }))
     .filter((x) => x.nome);
 
+// ataques: lista de { nome, dano } (dano é texto livre, ex.: "1d4")
+const ataques = (v) =>
+  (Array.isArray(v) ? v : []).slice(0, 30)
+    .map((x) => ({ nome: limpo(x?.nome, 40), dano: limpo(x?.dano, 20) }))
+    .filter((x) => x.nome);
+const ATAQUES_PADRAO = [{ nome: "Soco", dano: "1d4" }];
+// corpo: 0 baixo, 1 médio, 2 alto (fichas antigas guardavam a altura em cm: converte)
+const corpoDe = (f) => (Number.isInteger(f.corpo) && f.corpo >= 0 && f.corpo <= 2 ? f.corpo : (f.altura || 170) < 160 ? 0 : (f.altura || 170) > 180 ? 2 : 1);
+
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -33,7 +42,7 @@ export class Sala extends DurableObject {
     this.sql = ctx.storage.sql;
     this.q("CREATE TABLE IF NOT EXISTS fichas (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, senha TEXT UNIQUE, visual TEXT, atributos TEXT)");
     // colunas novas (bancos antigos recebem aqui; se já existir, o erro é ignorado)
-    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0", "inventario TEXT DEFAULT '[]'", "altura INTEGER DEFAULT 170"]) {
+    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0", "inventario TEXT DEFAULT '[]'", "altura INTEGER DEFAULT 170", "corpo INTEGER DEFAULT -1", "ataques TEXT"]) {
       try { this.q("ALTER TABLE fichas ADD COLUMN " + c); } catch {}
     }
     this.q("CREATE TABLE IF NOT EXISTS segredo (v TEXT)");
@@ -67,7 +76,8 @@ export class Sala extends DurableObject {
       id: f.id, nome: f.nome, visual: JSON.parse(f.visual), atributos, pontos,
       historia: f.historia || "", personalidade: f.personalidade || "", pronta: !!f.pronta,
       dano: f.dano || 0, abalo: f.abalo || 0,
-      inventario: JSON.parse(f.inventario || "[]"), altura: f.altura || 170,
+      inventario: JSON.parse(f.inventario || "[]"), corpo: corpoDe(f),
+      ataques: f.ataques == null ? ATAQUES_PADRAO : JSON.parse(f.ataques),
       ...(adm && { senha: f.senha }),
     };
   }
@@ -136,11 +146,12 @@ export class Sala extends DurableObject {
       const historia = typeof corpo.historia === "string" ? corpo.historia.slice(0, 3000) : f.historia || "";
       const personalidade = typeof corpo.personalidade === "string" ? corpo.personalidade.slice(0, 1500) : f.personalidade || "";
       const inv = Array.isArray(corpo.inventario) ? JSON.stringify(inventario(corpo.inventario)) : f.inventario || "[]";
-      const altura = corpo.altura === undefined ? f.altura || 170 : Math.min(210, Math.max(140, parseInt(corpo.altura, 10) || 170));
+      const tam = corpo.corpo === undefined ? corpoDe(f) : Math.min(2, Math.max(0, parseInt(corpo.corpo, 10) || 0));
+      const atq = Array.isArray(corpo.ataques) ? JSON.stringify(ataques(corpo.ataques)) : f.ataques;
       // se os atributos mudaram, o dano/abalo nunca passa do novo máximo
       const dano = Math.min(f.dano || 0, maxVida(at)), abalo = Math.min(f.abalo || 0, maxSan(at));
-      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ?, inventario = ?, altura = ? WHERE id = ?",
-        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, inv, altura, id);
+      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ?, inventario = ?, corpo = ?, ataques = ? WHERE id = ?",
+        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, inv, tam, atq, id);
       return json({ ok: true });
     }
     if (m === "DELETE" && adm) {
