@@ -21,6 +21,16 @@ Aparência (inclui o corpo: baixo, médio ou alto; o boneco fica com as pernas m
 ## Ataques
 No Inventário, sub-aba Ataques. Todo personagem começa com o Soco (1d4). Dá pra criar, editar e remover ataques (nome + dano, ex.: 1d4, 1d6+2) e rolar o dano.
 
+## Crítico
+Quando os dados de dano tiram o máximo (4 no 1d4, 6 e 6 no 2d6), é crítico. Cada ataque escolhe o que o crítico faz:
+- Mais dados do mesmo tipo (quantos: você escolhe). O Soco começa com +1 dado.
+- Somar um valor fixo (ex.: +10).
+- Rolar de novo e somar (se tirar o máximo outra vez, rola de novo; até 10 vezes).
+- Somar o dano máximo.
+- Dobrar o dano.
+- Sem crítico.
+Dano fixo (só um número, sem dado) não tem crítico. Ataques antigos ficam com "+1 dado".
+
 ## Vida, Sanidade e Carga
 Vida máxima = 6 + 2 x dado de Vigor.
 Sanidade máxima = 6 + 2 x dado de Coragem.

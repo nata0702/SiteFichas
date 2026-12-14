@@ -72,6 +72,9 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 .barra.carga i{background:repeating-linear-gradient(90deg,#b08a3c 0 6px,#8a6a2a 6px 8px)}
 .barra.carga.sobre i{background:repeating-linear-gradient(90deg,#9b1c26 0 6px,#6e0f18 6px 8px)}
 .item input[data-di]{width:96px;min-width:0;flex:none}
+.item.critico{margin:-2px 0 12px;padding-left:12px;border-left:2px solid #4a4d48;flex-wrap:wrap}
+.item.critico select{flex:1;min-width:150px;padding:4px 8px;font-size:15px}
+.item.critico input{width:64px;padding:4px 6px}
 #msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite);font-style:italic}
 /* sanidade baixa (30% ou menos): a ficha começa a falhar */
 .louco .barra.san{animation:pulsa 1.2s steps(1,end) infinite}
@@ -186,6 +189,53 @@ const rolaDano = (txt) => {
   const dados = Array.from({ length: +m[1] || 1 }, () => 1 + Math.floor(Math.random() * +m[2]));
   return { total: dados.reduce((a, b) => a + b, 0) + (+m[3] || 0), dados };
 };
+// ---- crítico: quando os dados de dano tiram o máximo (ex.: 4 no 1d4, 6+6 no 2d6) ----
+// cada ataque escolhe o que o crítico faz; "cv" é o número usado em "dado" e "soma"
+const CRITS = {
+  dado: "Mais dados do mesmo tipo",
+  soma: "Somar um valor fixo",
+  rola: "Rolar de novo e somar",
+  maximo: "Somar o dano máximo",
+  dobro: "Dobrar o dano",
+  nada: "Sem crítico",
+};
+const critDe = (a) => ({ crit: CRITS[a?.crit] ? a.crit : "dado", cv: Math.min(99, Math.max(1, parseInt(a?.cv, 10) || 1)) });
+const critCurto = (a) => {
+  const { crit, cv } = critDe(a);
+  return { dado: `+${cv} dado${cv > 1 ? "s" : ""}`, soma: `+${cv}`, rola: "rola de novo", maximo: "+dano máximo", dobro: "dano x2", nada: "sem crítico" }[crit];
+};
+// rola o dano de um ataque, já com o crítico. Devolve { total, critico, texto } ou null se o dano não for um dado.
+function rolaAtaque(a) {
+  const t = String(a?.dano ?? "").replace(/\s/g, ""), nome = a?.nome || "Ataque";
+  if (/^\d{1,3}$/.test(t)) return { total: +t, critico: false, texto: `${nome}: ${t} de dano.` };
+  const m = t.match(/^(\d{0,2})d(\d{1,3})([+-]\d{1,3})?$/i);
+  if (!m || !+m[2]) return null;
+  const qtd = +m[1] || 1, lados = +m[2], bonus = +m[3] || 0;
+  const rola = (n) => Array.from({ length: n }, () => 1 + Math.floor(Math.random() * lados));
+  const soma = (v) => v.reduce((x, y) => x + y, 0);
+  const dados = rola(qtd);
+  let total = soma(dados) + bonus, extra = "";
+  const critico = soma(dados) === qtd * lados && critDe(a).crit !== "nada";
+  if (critico) {
+    const { crit, cv } = critDe(a);
+    if (crit === "dado") { const d2 = rola(cv); total += soma(d2); extra = `+${cv}d${lados} [${d2.join(", ")}]`; }
+    else if (crit === "soma") { total += cv; extra = `+${cv}`; }
+    else if (crit === "maximo") { total += qtd * lados + bonus; extra = `+${qtd * lados + bonus} (máximo)`; }
+    else if (crit === "dobro") { total *= 2; extra = "dano dobrado"; }
+    else if (crit === "rola") {
+      // rola de novo; se tirar o máximo outra vez, rola mais (até 10 vezes)
+      const partes = [];
+      for (let k = 0; k < 10; k++) {
+        const d2 = rola(qtd); total += soma(d2) + bonus; partes.push(d2.join(", "));
+        if (soma(d2) !== qtd * lados) break;
+      }
+      extra = `rolou de novo [${partes.join("] [")}]`;
+    }
+  }
+  total = Math.max(0, total);
+  const lista = dados.length > 1 || critico ? ` [${dados.join(", ")}]` : "";
+  return { total, critico, texto: `${nome} (${a.dano}): ${total} de dano${lista}${critico ? ` CRÍTICO! ${extra}` : ""}` };
+}
 const PADRAO = [0, 1, 0, 0, 3, 6, 0, 0, 0, 0, 0];
 // tipos de ficha: jogador entra com senha; NPC e monstro só o mestre vê
 const TIPOS = { pj: "Jogador", npc: "NPC", monstro: "Monstro" };
@@ -233,6 +283,7 @@ const SONS = {
   erro: () => nota(160, 0, 0.25, "sawtooth", 0.05, 110),
   dano: () => { ruido(0, 0.12, 0.5, 200); nota(90, 0, 0.2, "sine", 0.12, 50); },
   abalo: () => { nota(600, 0, 0.9, "sine", 0.04, 200); nota(612, 0, 0.9, "sine", 0.04, 190); },
+  critico: () => { nota(660, 0, 0.08, "square", 0.05); nota(880, 0.07, 0.08, "square", 0.05); nota(1320, 0.14, 0.3, "square", 0.05); ruido(0, 0.15, 0.3, 300); },
   cura: () => { nota(523, 0, 0.1, "triangle", 0.05); nota(784, 0.08, 0.15, "triangle", 0.05); },
   turno: () => { nota(196, 0, 0.12, "square", 0.05); nota(262, 0.1, 0.12, "square", 0.05); nota(392, 0.2, 0.25, "square", 0.05); },
   batalha: () => { nota(98, 0, 0.5, "sawtooth", 0.06, 49); nota(147, 0.12, 0.5, "sawtooth", 0.05, 73); ruido(0, 0.3, 0.4, 120); },
@@ -681,8 +732,8 @@ function painelBatalha() {
       <p class="mini">Rodada ${bat.rodada}</p>
       <div class="topo"><canvas></canvas><div><h2 style="margin:0">Vez de ${esc(atual.nome)}</h2><span class="mini">${TIPOS[atual.tipo]}${caido(atual) ? " · caído" : ""}${atual.cond ? " · " + esc(atual.cond) : ""}</span></div></div>
       ${f && f.ataques.length ? `<div class="linha"><span style="flex:none">Atacar</span><select id="alvo" aria-label="Alvo do ataque">${outros.map((c) => `<option value="${c.uid}"${c.uid === alvoSel ? " selected" : ""}>${esc(c.nome)}${caido(c) ? " (caído)" : ""}</option>`).join("")}<option value=""${alvoSel === null ? " selected" : ""}>ninguém (só rolar)</option></select></div>
-      <div class="acoes">${f.ataques.map((a, k) => `<button data-atq="${k}" data-snd="dado">${esc(a.nome)} <span class="mini">${esc(a.dano)}</span></button>`).join("")}</div>
-      <p class="mini">O dano é rolado e já tirado da vida do alvo. Se errou, escolha "ninguém" ou cure depois.</p>` : `<p class="mini">Sem ataques na ficha.</p>`}
+      <div class="acoes">${f.ataques.map((a, k) => `<button data-atq="${k}" data-snd="dado" title="Crítico: ${esc(critCurto(a))}">${esc(a.nome)} <span class="mini">${esc(a.dano)} · crít. ${esc(critCurto(a))}</span></button>`).join("")}</div>
+      <p class="mini">O dano é rolado e já tirado da vida do alvo. Se os dados tirarem o máximo, é crítico. Se errou, escolha "ninguém" ou cure depois.</p>` : `<p class="mini">Sem ataques na ficha.</p>`}
       ${f ? `<div class="acoes"><span class="mini">Teste:</span>${ATR.map((a, k) => `<button data-teste="${k}" data-snd="dado">${a} d${DADOS[f.atributos[k]]}</button>`).join("")}</div>` : ""}
       <div class="linha"><button id="prox" class="grande" data-snd="turno">Terminar a vez &rarr;</button></div>
     </div>`;
@@ -750,11 +801,11 @@ function painelBatalha() {
   if (atual) {
     const f = fichaDe(atual);
     p.querySelectorAll(".palco [data-atq]").forEach((b) => (b.onclick = () => {
-      const a = f.ataques[+b.dataset.atq], t = rolaDano(a.dano);
+      const a = f.ataques[+b.dataset.atq], t = rolaAtaque(a);
       if (!t) return aviso(`${a.nome}: o dano "${a.dano}" não é um dado (ex.: 1d4).`);
       const quem = L.find((c) => c.uid === alvoSel);
-      const dados = t.dados.length > 1 ? " [" + t.dados.join(", ") + "]" : "";
-      registra(quem ? `${atual.nome} atacou ${quem.nome} com ${a.nome} (${a.dano}): ${t.total} de dano${dados}.` : `${atual.nome} rolou ${a.nome} (${a.dano}): ${t.total}${dados}.`);
+      if (t.critico) som("critico");
+      registra(quem ? `${atual.nome} atacou ${quem.nome} com ${t.texto}` : `${atual.nome} rolou ${t.texto}`);
       if (quem) { som("dano"); muda(quem, "dano", t.total); } else { salvaBat(); telaAdmin(); }
     }));
     p.querySelectorAll(".palco [data-teste]").forEach((b) => (b.onclick = () => {
@@ -901,7 +952,7 @@ function telaFicha() {
       `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>
       <p>Corpo: <b>${CORPOS[corpo]}</b></p>
       <h2>Inventário</h2><div id="carga">${cargaHtml()}</div><div class="texto">${ficha.inventario.length ? ficha.inventario.map((i) => `${i.qtd}x ${esc(i.nome)} (${Math.round(i.peso * i.qtd * 10) / 10} kg)`).join("\n") : "(vazio)"}</div>
-      <h2>Ataques</h2>${ficha.ataques.length ? ficha.ataques.map((a, i) => `<div class="linha"><span>${esc(a.nome)}</span><b>${esc(a.dano || "-")}</b><button data-ra="${i}">Rolar</button></div>`).join("") : `<div class="texto">(nenhum)</div>`}
+      <h2>Ataques</h2>${ficha.ataques.length ? ficha.ataques.map((a, i) => `<div class="linha"><span>${esc(a.nome)} <span class="mini">(crítico: ${esc(critCurto(a))})</span></span><b>${esc(a.dano || "-")}</b><button data-ra="${i}">Rolar</button></div>`).join("") : `<div class="texto">(nenhum)</div>`}
       <h2>História</h2><div class="texto">${esc(ficha.historia || "(em branco)")}</div>
       <h2>Personalidade</h2><div class="texto">${esc(ficha.personalidade || "(em branco)")}</div>`;
   } else if (aba === 0) {
@@ -920,8 +971,12 @@ function telaFicha() {
     const sub = `<div class="linha abas">${["Itens", "Ataques"].map((n, i) => `<button data-sub="${i}" aria-pressed="${subinv === i}">${n}</button>`).join("")}</div>`;
     if (subinv === 1) {
       c.innerHTML = sub + (ficha.ataques.length ? "" : `<p>Nenhum ataque ainda.</p>`) +
-        ficha.ataques.map((at, i) => `<div class="item"><input data-na="${i}" value="${esc(at.nome)}" maxlength="40" placeholder="Ataque" aria-label="Nome do ataque ${i + 1}"><input data-di="${i}" value="${esc(at.dano)}" maxlength="20" placeholder="Dano" aria-label="Dano do ataque ${i + 1}"><button data-ra="${i}" aria-label="Rolar dano de ${esc(at.nome) || "ataque"}">Rolar</button><button data-rmat="${i}" aria-label="Remover ${esc(at.nome) || "ataque"}">x</button></div>`).join("") +
-        `<div class="linha"><button data-addat="1"${ficha.ataques.length >= 30 ? " disabled" : ""}>Criar ataque</button></div><p>Dano em dados: 1d4, 1d6+2, 2d6... ou um número fixo.</p>`;
+        ficha.ataques.map((at, i) => `<div class="item"><input data-na="${i}" value="${esc(at.nome)}" maxlength="40" placeholder="Ataque" aria-label="Nome do ataque ${i + 1}"><input data-di="${i}" value="${esc(at.dano)}" maxlength="20" placeholder="Dano" aria-label="Dano do ataque ${i + 1}"><button data-ra="${i}" aria-label="Rolar dano de ${esc(at.nome) || "ataque"}">Rolar</button><button data-rmat="${i}" aria-label="Remover ${esc(at.nome) || "ataque"}">x</button></div>
+          <div class="item critico"><span class="mini">Crítico:</span><select data-ct="${i}" aria-label="O que o crítico de ${esc(at.nome) || "ataque"} faz">${Object.entries(CRITS).map(([k, n]) => `<option value="${k}"${critDe(at).crit === k ? " selected" : ""}>${n}</option>`).join("")}</select>${["dado", "soma"].includes(critDe(at).crit) ? `<input type="number" data-cv="${i}" min="1" max="99" value="${critDe(at).cv}" aria-label="${critDe(at).crit === "dado" ? "Quantos dados a mais" : "Quanto somar"}"><span class="mini">${critDe(at).crit === "dado" ? "dado(s)" : "de dano"}</span>` : ""}</div>`).join("") +
+        `<div class="linha"><button data-addat="1"${ficha.ataques.length >= 30 ? " disabled" : ""}>Criar ataque</button></div><p>Dano em dados: 1d4, 1d6+2, 2d6... ou um número fixo.</p>
+        <p class="mini">Crítico: quando os dados de dano tiram o máximo (4 no 1d4, 6 e 6 no 2d6). Cada ataque escolhe o que acontece: mais dados do mesmo tipo, somar um valor, rolar de novo (e de novo, se tirar o máximo outra vez), somar o dano máximo ou dobrar.</p>`;
+      c.querySelectorAll("select[data-ct]").forEach((el) => (el.onchange = () => { ficha.ataques[+el.dataset.ct].crit = el.value; aviso("Falta salvar."); telaFicha(); }));
+      c.querySelectorAll("input[data-cv]").forEach((el) => (el.oninput = () => { ficha.ataques[+el.dataset.cv].cv = Math.min(99, Math.max(1, parseInt(el.value, 10) || 1)); aviso("Falta salvar."); }));
       c.querySelectorAll("input[data-na]").forEach((el) => (el.oninput = () => { ficha.ataques[+el.dataset.na].nome = el.value.slice(0, 40); aviso("Falta salvar."); }));
       c.querySelectorAll("input[data-di]").forEach((el) => (el.oninput = () => { ficha.ataques[+el.dataset.di].dano = el.value.slice(0, 20); aviso("Falta salvar."); }));
     } else {
@@ -970,12 +1025,13 @@ function telaFicha() {
       return telaFicha();
     }
     if (d.ra !== undefined) {
-      const at = ficha.ataques[+d.ra], t = rolaDano(at.dano);
+      const at = ficha.ataques[+d.ra], t = rolaAtaque(at);
       if (!t) return aviso(`${at.nome || "Ataque"}: o dano "${at.dano}" não é um dado (ex.: 1d4).`);
-      return aviso(`${at.nome || "Ataque"} (${at.dano}): dano ${t.total}${t.dados.length > 1 ? " [" + t.dados.join(", ") + "]" : ""}`);
+      if (t.critico) som("critico");
+      return aviso(t.texto);
     }
     if (d.addat) {
-      ficha.ataques.push({ nome: "", dano: "1d4" });
+      ficha.ataques.push({ nome: "", dano: "1d4", crit: "dado", cv: 1 });
       aviso("Falta salvar.");
       telaFicha();
       const nomes = document.querySelectorAll("input[data-na]");
