@@ -87,6 +87,30 @@ export class Sala extends DurableObject {
     };
   }
 
+  // resumo da batalha para um jogador: sem números de vida dos outros, só "ferido", "caído"...
+  resumoBatalha(id) {
+    const b = JSON.parse(this.q("SELECT v FROM mestre WHERE k = 'batalha'")[0]?.v || "null");
+    const L = b && Array.isArray(b.lista) ? b.lista : [];
+    if (!L.some((c) => c.id === id && c.tipo === "pj")) return null;
+    const fichas = new Map(this.q("SELECT id, atributos, extra, dano FROM fichas").map((f) => [f.id, f]));
+    const vez = Math.min(Math.max(0, b.vez | 0), L.length - 1);
+    return {
+      rodada: b.rodada || 1,
+      comecou: L.some((c) => c.ini != null),
+      lutadores: L.map((c, i) => {
+        const f = fichas.get(c.id);
+        const vm = f ? maxVida(JSON.parse(f.atributos), f.extra || 0) : 1;
+        const gasto = c.tipo === "pj" ? f?.dano || 0 : c.dano || 0;
+        const r = Math.max(0, vm - gasto) / vm;
+        return {
+          nome: limpo(c.nome, 40), tipo: TIPOS.includes(c.tipo) ? c.tipo : "pj", voce: c.id === id && c.tipo === "pj", vez: i === vez,
+          estado: r <= 0 ? "caído" : r <= 0.25 ? "muito ferido" : r <= 0.6 ? "ferido" : r < 1 ? "arranhado" : "inteiro",
+          cond: limpo(c.cond, 60),
+        };
+      }),
+    };
+  }
+
   async fetch(req) {
     const [, , rota, alvo, sub] = new URL(req.url).pathname.split("/");
     const m = req.method;
@@ -110,6 +134,13 @@ export class Sala extends DurableObject {
     const eu = await this.quem(req);
     if (!eu) return json({ erro: "Entre de novo." }, 401);
     const adm = eu === "adm";
+    // jogador: vê se está numa batalha (ordem, de quem é a vez, como cada um está) e a própria vida
+    if (rota === "batalha" && m === "GET") {
+      if (adm) return json({ batalha: null });
+      const eu2 = this.q("SELECT * FROM fichas WHERE id = ?", Number(eu))[0];
+      if (!eu2) return json({ erro: "Essa ficha foi apagada." }, 401);
+      return json({ dano: eu2.dano || 0, abalo: eu2.abalo || 0, batalha: this.resumoBatalha(eu2.id) });
+    }
     if (rota === "mestre") {
       if (!adm) return json({ erro: "Sem permissão." }, 403);
       const pega = (k) => this.q("SELECT v FROM mestre WHERE k = ?", k)[0]?.v;

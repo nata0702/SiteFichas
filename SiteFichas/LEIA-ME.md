@@ -39,11 +39,15 @@ Abas: Jogadores, NPCs, Monstros, Batalha e Notas.
   Para monstros a última aba vira "Descrição" (descrição + habilidades/fraquezas) e não há sanidade.
   "Duplicar" copia a ficha inteira. Na aparência há peles de monstro (verde, cinza, vermelha, pálida), presas e pontos de costura.
 - **Vida extra**: na aba Atributos o mestre soma ou tira vida máxima de qualquer ficha (de -20 a +500). Bom para chefes.
-- **Batalha**: escolha quem entra (monstros podem entrar várias vezes: Goblin, Goblin 2, Goblin 3...) ou "Todos os jogadores".
-  "Rolar iniciativa" rola o dado de Agilidade de cada um e ordena (dá para editar o número na mão). "Próximo turno" passa a vez e conta as rodadas (pula NPC/monstro caído).
-  Cada lutador tem: barra de vida (e sanidade), campo de dano/cura, botões dos ataques (rolam o dano e já preenchem o campo dos outros) e dos testes de atributo, e uma condição (envenenado, com medo...).
+- **Batalha** (passo a passo, mostrado no topo da aba):
+  1. *Quem luta?* "Pôr todos os jogadores" e/ou escolha NPCs e monstros (monstros podem entrar várias vezes: Goblin, Goblin 2...).
+  2. *Rolar iniciativa*: rola o dado de Agilidade de cada um e ordena (dá para editar o número na mão).
+  3. *Turnos*: um quadro em destaque mostra de quem é a vez. Escolha o alvo e clique no ataque: o dano é rolado e já tirado da vida do alvo. Dá também para rolar testes. "Terminar a vez" passa para o próximo e conta as rodadas (pula NPC/monstro caído).
+  Na lista, cada um tem barras de vida/sanidade, "Mexer na vida" (tirar/curar à mão) e uma condição (envenenado, com medo...).
   A vida dos jogadores muda na ficha deles na hora. Cada cópia de NPC/monstro tem a vida própria, só da batalha.
-  Tudo vai para o Registro. A batalha fica salva no servidor (dá para fechar e voltar). "Encerrar batalha" limpa tudo; os jogadores mantêm o que perderam.
+  Tudo vai para o Registro. A batalha fica salva no servidor. "Encerrar batalha" limpa tudo; os jogadores mantêm o que perderam.
+- **O que o jogador vê**: se está na batalha, aparece um quadro no topo da ficha com a ordem de quem age, de quem é a vez e como cada um está ("inteiro", "ferido", "caído"; sem números dos inimigos).
+  Quando chega a vez dele o quadro brilha e toca um som ("É a sua vez!"). A vida e a sanidade se atualizam sozinhas (a página pergunta ao servidor a cada 4 segundos).
 - **Rolador de dados** livre (1d20, 2d6+3...) nas abas de fichas e na batalha.
 - **Notas**: bloco de anotações só do mestre, salvo sozinho no servidor.
 

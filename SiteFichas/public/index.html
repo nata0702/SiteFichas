@@ -110,7 +110,39 @@ select{font:inherit;padding:8px 12px;border:2px solid #4a4d48;background:var(--p
 .registro div{padding:2px 0;border-bottom:1px solid #ffffff0a}
 .registro div:first-child{color:var(--osso)}
 .vazio{opacity:.7;font-style:italic}
-@media (prefers-reduced-motion:reduce){body::after,h1,.louco h1,.cena::before,.cena::after,#eu,.louco #eu,.louco .barra.san{animation:none!important}}
+/* batalha passo a passo */
+.passos{display:flex;gap:6px;padding:0;margin:6px 0 12px;list-style:none;counter-reset:p}
+.passos li{flex:1;counter-increment:p;padding:6px 8px;border:2px solid #2a2c28;font-size:15px;opacity:.55}
+.passos li::before{content:counter(p) ". "}
+.passos li.feito{opacity:.8;border-color:#547a69}
+.passos li.feito::before{content:"✓ "}
+.passos li.agora{opacity:1;border-color:var(--lampada);color:var(--osso);box-shadow:0 0 10px #c9a24b44}
+.caixa{background:var(--painel);border:1px solid #2a2c28;padding:8px 12px;margin:8px 0}
+.caixa summary{cursor:pointer;color:var(--lampada)}
+.palco{background:linear-gradient(#1c1710,var(--painel));border:2px solid var(--lampada);padding:12px 14px;margin:12px 0;box-shadow:0 0 18px #c9a24b33}
+.palco .topo{display:flex;gap:12px;align-items:center}
+.palco canvas{width:50px;height:75px}
+.palco .acoes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.palco select{flex:1}
+button.grande{font-size:20px;padding:10px 18px;border-color:var(--lampada);color:var(--osso)}
+.tag.vez{color:var(--noite);background:var(--lampada);border-color:var(--lampada)}
+.ordem{color:var(--lampada);min-width:28px}
+label.ini{display:inline;margin:0;font-size:14px;color:var(--neve);opacity:.85}
+label.ini input{width:60px;padding:4px 6px;margin-left:4px}
+.acoes .mini{align-self:center}
+/* quadro de batalha na ficha do jogador */
+.combate{border:2px solid var(--azevinho);background:linear-gradient(#1f0c0f,var(--painel));padding:10px 14px;margin:10px 0;box-shadow:0 0 16px #9b1c2655}
+.combate h2{margin:0 0 6px;color:#e05a5a}
+.combate.minha{border-color:var(--lampada);box-shadow:0 0 22px #c9a24b88;animation:chama 1.4s steps(1,end) infinite}
+.combate.minha h2{color:var(--lampada)}
+@keyframes chama{50%{box-shadow:0 0 8px #c9a24b44}}
+.combate ol{margin:6px 0 0;padding-left:26px}
+.combate li{padding:2px 0}
+.combate li.vez{color:var(--osso);font-weight:700}
+.combate li.vez::marker{content:"▶ ";color:var(--lampada)}
+.combate li.caido{opacity:.5;text-decoration:line-through}
+.combate .est{font-size:14px;opacity:.8}
+@media (prefers-reduced-motion:reduce){body::after,h1,.louco h1,.cena::before,.cena::after,#eu,.louco #eu,.louco .barra.san,.combate.minha{animation:none!important}}
 </style>
 </head>
 <body>
@@ -436,6 +468,7 @@ function boneco(cv, vis, corpo = 1, px = 8) {
 function sair() {
   if (salvaT) { clearTimeout(salvaT); salvaT = null; if (bat && token) api("mestre/batalha", "PUT", bat).catch(() => {}); }
   if (notasT) { clearTimeout(notasT); notasT = null; if (token) api("mestre/notas", "PUT", { texto: notas }).catch(() => {}); }
+  clearInterval(vigia); ultimaBat = null;
   token = ""; ficha = null; bat = null;
   document.body.classList.remove("largo");
   try { sessionStorage.removeItem("t"); } catch {}
@@ -468,6 +501,7 @@ async function carregar() {
   }
   ficha = estado.fichas[0];
   telaFicha();
+  vigiarBatalha();
 }
 
 // ================= PAINEL DO MESTRE =================
@@ -611,35 +645,66 @@ async function muda(c, campo, delta) {
   telaAdmin();
 }
 
+let alvoSel = null; // uid do alvo escolhido no painel "vez de..."
 function painelBatalha() {
   const p = $("#painel"), L = bat.lista;
   if (bat.vez >= L.length) bat.vez = 0;
+  const comecou = L.some((c) => c.ini != null);
+  const passo = !L.length ? 1 : !comecou ? 2 : 3;
+  const atual = passo === 3 ? L[bat.vez] : null;
   const grupos = TIPO_ABA.map((t) => {
     const fs = estado.fichas.filter((f) => tipoDe(f) === t);
     return fs.length ? `<optgroup label="${t === "pj" ? "Jogadores" : t === "npc" ? "NPCs" : "Monstros"}">${fs.map((f) => `<option value="${f.id}">${esc(f.nome)}</option>`).join("")}</optgroup>` : "";
   }).join("");
   const medidor = (c, rot, cur, max, cls, campo) => `<div class="medidor"><span>${rot}</span><button data-e2="${campo}" data-d="1" data-snd="${campo}" aria-label="${rot} de ${esc(c.nome)}: perder 1">-</button><div class="barra ${cls}" role="progressbar" aria-label="${rot} de ${esc(c.nome)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${cur}"><i style="width:${max ? (cur / max) * 100 : 0}%"></i><em>${cur}/${max}</em></div><button data-e2="${campo}" data-d="-1" data-snd="cura" aria-label="${rot} de ${esc(c.nome)}: recuperar 1">+</button></div>`;
   const cartao = (c, i) => {
-    const f = fichaDe(c), vm = vmDe(c), sm = smDe(c), v = vm - gasto(c, "dano"), sa = sm - gasto(c, "abalo");
-    const nome = esc(c.nome);
-    return `<div class="lutador${i === bat.vez ? " vez" : ""}${v <= 0 ? " caido" : ""}" data-i="${i}">
-      <div class="topo">${i === bat.vez ? `<span class="seta" aria-label="Vez de ${nome}">&#9654;</span>` : ""}<input type="number" data-ini min="-99" max="99" value="${c.ini ?? ""}" placeholder="Ini" aria-label="Iniciativa de ${nome}"><canvas></canvas><span class="nome">${nome}<span class="tag ${c.tipo}">${TIPOS[c.tipo] || ""}</span>${v <= 0 ? ` <span class="tag monstro">caído</span>` : ""}</span>${f ? `<button data-abrir aria-label="Abrir ficha de ${nome}">Ficha</button>` : ""}<button data-sai class="perigo" aria-label="Tirar ${nome} da batalha">x</button></div>
+    const vm = vmDe(c), sm = smDe(c), v = vm - gasto(c, "dano"), sa = sm - gasto(c, "abalo");
+    const nome = esc(c.nome), f = fichaDe(c);
+    return `<div class="lutador${c === atual ? " vez" : ""}${v <= 0 ? " caido" : ""}" data-i="${i}">
+      <div class="topo"><span class="ordem">${i + 1}º</span><canvas></canvas><span class="nome">${nome}<span class="tag ${c.tipo}">${TIPOS[c.tipo] || ""}</span>${c === atual ? ` <span class="tag vez">é a vez</span>` : ""}${v <= 0 ? ` <span class="tag monstro">caído</span>` : ""}</span>
+        <label class="ini">Iniciativa <input type="number" data-ini min="-99" max="99" value="${c.ini ?? ""}" placeholder="-"></label>${f ? `<button data-abrir title="Abrir a ficha">Ficha</button>` : ""}<button data-sai class="perigo" title="Tirar da batalha" aria-label="Tirar ${nome} da batalha">x</button></div>
       ${medidor(c, "Vida", v, vm, "vida", "dano")}${c.tipo === "monstro" ? "" : medidor(c, "Sanidade", sa, sm, "san", "abalo")}
-      <div class="acoes"><input type="number" data-q min="1" max="999" value="${ultimo || 1}" aria-label="Quanto de dano ou cura em ${nome}"><button data-tira data-snd="dano">Dano</button><button data-cura data-snd="cura">Curar</button>
-        ${(f?.ataques || []).map((a, k) => `<button data-atq="${k}" data-snd="dado" title="Rolar ${esc(a.dano)}">${esc(a.nome)} (${esc(a.dano)})</button>`).join("")}</div>
-      <div class="acoes">${f ? ATR.map((a, k) => `<button data-teste="${k}" data-snd="dado" aria-label="Testar ${a} de ${nome}">${a.slice(0, 3)} d${DADOS[f.atributos[k]]}</button>`).join("") : ""}<input data-cond maxlength="60" value="${esc(c.cond || "")}" placeholder="Condição: envenenado, caído, com medo..." aria-label="Condição de ${nome}"></div>
+      <div class="acoes"><span class="mini">Mexer na vida:</span><input type="number" data-q min="1" max="999" value="1" aria-label="Quanto tirar ou curar de ${nome}"><button data-tira data-snd="dano">Tirar</button><button data-cura data-snd="cura">Curar</button>
+        <input data-cond maxlength="60" value="${esc(c.cond || "")}" placeholder="Condição (envenenado, com medo...)" aria-label="Condição de ${nome}"></div>
     </div>`;
   };
-  p.innerHTML = `<div class="linha"><select id="quem" aria-label="Quem entra na batalha">${grupos || "<option value=''>Crie fichas primeiro</option>"}</select><input type="number" id="qtd" min="1" max="20" value="1" style="width:70px" aria-label="Quantidade"><button id="add" data-snd="batalha">Adicionar</button><button id="todos">Todos os jogadores</button></div>
+  // painel em destaque com quem está agindo agora
+  let palco = "";
+  if (atual) {
+    const f = fichaDe(atual), lado = atual.tipo === "pj";
+    const outros = L.filter((c) => c !== atual);
+    if (!outros.some((c) => c.uid === alvoSel)) {
+      // alvo padrão: alguém do outro lado que ainda está de pé
+      alvoSel = (outros.find((c) => (c.tipo === "pj") !== lado && !caido(c)) || outros.find((c) => !caido(c)) || outros[0])?.uid ?? null;
+    }
+    palco = `<div class="palco">
+      <p class="mini">Rodada ${bat.rodada}</p>
+      <div class="topo"><canvas></canvas><div><h2 style="margin:0">Vez de ${esc(atual.nome)}</h2><span class="mini">${TIPOS[atual.tipo]}${caido(atual) ? " · caído" : ""}${atual.cond ? " · " + esc(atual.cond) : ""}</span></div></div>
+      ${f && f.ataques.length ? `<div class="linha"><span style="flex:none">Atacar</span><select id="alvo" aria-label="Alvo do ataque">${outros.map((c) => `<option value="${c.uid}"${c.uid === alvoSel ? " selected" : ""}>${esc(c.nome)}${caido(c) ? " (caído)" : ""}</option>`).join("")}<option value=""${alvoSel === null ? " selected" : ""}>ninguém (só rolar)</option></select></div>
+      <div class="acoes">${f.ataques.map((a, k) => `<button data-atq="${k}" data-snd="dado">${esc(a.nome)} <span class="mini">${esc(a.dano)}</span></button>`).join("")}</div>
+      <p class="mini">O dano é rolado e já tirado da vida do alvo. Se errou, escolha "ninguém" ou cure depois.</p>` : `<p class="mini">Sem ataques na ficha.</p>`}
+      ${f ? `<div class="acoes"><span class="mini">Teste:</span>${ATR.map((a, k) => `<button data-teste="${k}" data-snd="dado">${a} d${DADOS[f.atributos[k]]}</button>`).join("")}</div>` : ""}
+      <div class="linha"><button id="prox" class="grande" data-snd="turno">Terminar a vez &rarr;</button></div>
+    </div>`;
+  }
+  const etapa = (n, t) => `<li class="${passo === n ? "agora" : passo > n ? "feito" : ""}">${t}</li>`;
+  p.innerHTML = `<ol class="passos">${etapa(1, "Quem luta?")}${etapa(2, "Rolar iniciativa")}${etapa(3, "Turnos")}</ol>
+  <details class="caixa"${passo < 3 ? " open" : ""}><summary>${passo === 1 ? "1. Escolha quem entra na batalha" : "Pôr mais alguém na batalha"}</summary>
+    <div class="linha"><button id="todos">Pôr todos os jogadores</button></div>
+    <div class="linha"><select id="quem" aria-label="Quem entra na batalha">${grupos || "<option value=''>Crie fichas primeiro</option>"}</select><label class="mini">Quantos <input type="number" id="qtd" min="1" max="20" value="1" style="width:64px"></label><button id="add" data-snd="batalha">Pôr na batalha</button></div>
+    <p class="mini">Monstros podem entrar várias vezes (Goblin, Goblin 2...). Cada cópia tem a vida própria.</p>
+  </details>
+  ${passo === 2 ? `<div class="palco"><h2 style="margin-top:0">2. Quem age primeiro?</h2><p>Cada um rola o dado de Agilidade. O maior começa.</p><div class="linha"><button id="ini" class="grande" data-snd="dado">Rolar iniciativa</button></div><p class="mini">Ou escreva a iniciativa de cada um na lista abaixo.</p></div>` : palco}
+  <h2>${passo === 3 ? "Ordem da batalha" : "Na batalha"}</h2>
+  <div id="lutadores">${L.length ? L.map(cartao).join("") : `<p class="vazio">Ninguém na batalha ainda.</p>`}</div>
+  ${L.length ? `<p class="mini">Os jogadores que estão na batalha veem na ficha deles a ordem, de quem é a vez e se cada um está ferido (sem números dos inimigos). A vida deles muda na hora.</p>` : ""}
+  <h2>Registro</h2><div class="registro">${bat.log.length ? bat.log.map((t) => `<div>${esc(t)}</div>`).join("") : `<div class="vazio">Nada aconteceu ainda.</div>`}</div>
   ${roladorHtml}
-  <div class="linha"><h2 style="margin:0;flex:1">Rodada ${bat.rodada}${L.length ? ` &middot; vez de ${esc(L[bat.vez].nome)}` : ""}</h2>
-    <button id="ini" data-snd="dado"${L.length ? "" : " disabled"}>Rolar iniciativa</button><button id="prox" data-snd="turno"${L.length ? "" : " disabled"}>Próximo turno</button><button id="fim" class="perigo"${L.length || bat.log.length ? "" : " disabled"}>Encerrar batalha</button></div>
-  ${ultimo ? `<p class="mini">Último dano rolado: <b>${ultimo}</b> (já vem preenchido no campo de cada um: é só clicar em Dano no alvo).</p>` : ""}
-  <div id="lutadores">${L.length ? L.map(cartao).join("") : `<p class="vazio">Ninguém na batalha. Escolha acima quem entra (dá para pôr vários monstros iguais de uma vez).</p>`}</div>
-  <p class="mini">Iniciativa = dado de Agilidade. A vida dos jogadores muda na ficha deles na hora; cada cópia de NPC ou monstro tem a própria vida.</p>
-  <h2>Registro</h2><div class="registro">${bat.log.length ? bat.log.map((t) => `<div>${esc(t)}</div>`).join("") : `<div class="vazio">Nada aconteceu ainda.</div>`}</div>`;
+  <div class="linha">${passo === 3 ? `<button id="ini" data-snd="dado">Rolar iniciativa de novo</button>` : ""}<button id="fim" class="perigo"${L.length || bat.log.length ? "" : " disabled"}>Encerrar batalha</button></div>`;
   ligaRolador(true);
   p.querySelectorAll(".lutador canvas").forEach((cv, i) => { const f = fichaDe(L[i]); if (f) boneco(cv, f.visual, corpoDe(f), 1.5); });
+  const cvPalco = p.querySelector(".palco canvas");
+  if (cvPalco && fichaDe(atual)) boneco(cvPalco, fichaDe(atual).visual, corpoDe(fichaDe(atual)), 2.5);
 
   $("#add").onclick = () => {
     const f = estado.fichas.find((x) => x.id === +$("#quem").value);
@@ -653,30 +718,51 @@ function painelBatalha() {
     fora.forEach((f) => entra(f, 1));
     som("batalha"); salvaBat(); telaAdmin();
   };
-  $("#ini").onclick = () => {
+  const ini = $("#ini");
+  if (ini) ini.onclick = () => {
     for (const c of L) { const f = fichaDe(c); c.ini = 1 + Math.floor(Math.random() * DADOS[f ? f.atributos[1] : 0]); }
     L.sort((a, b) => b.ini - a.ini || Math.random() - 0.5);
-    bat.vez = 0; bat.rodada = 1;
-    registra("Iniciativa: " + L.map((c) => `${c.nome} ${c.ini}`).join(", "));
+    bat.vez = 0; bat.rodada = 1; alvoSel = null;
+    registra("Iniciativa: " + L.map((c) => `${c.nome} ${c.ini}`).join(", ") + `. Vez de ${L[0].nome}.`);
     salvaBat(); telaAdmin();
   };
-  $("#prox").onclick = () => {
+  const prox = $("#prox");
+  if (prox) prox.onclick = () => {
     // pula NPCs e monstros caídos (jogador caído ainda tem a vez)
     for (let k = 0; k < L.length; k++) {
       bat.vez++;
       if (bat.vez >= L.length) { bat.vez = 0; bat.rodada++; registra(`Rodada ${bat.rodada}.`); }
       if (L[bat.vez].tipo === "pj" || !caido(L[bat.vez])) break;
     }
+    alvoSel = null;
     registra(`Vez de ${L[bat.vez].nome}.`);
     salvaBat(); telaAdmin();
   };
   const fim = $("#fim");
   fim.onclick = () => {
     if (fim.textContent === "Encerrar batalha") { fim.textContent = "Encerrar mesmo?"; return aviso("Os jogadores mantêm a vida e a sanidade que perderam."); }
-    bat = novaBat(); ultimo = 0;
+    bat = novaBat(); ultimo = 0; alvoSel = null;
     aviso("Batalha encerrada."); som("selo");
     salvaBat(); telaAdmin();
   };
+  const alvo = $("#alvo");
+  if (alvo) alvo.onchange = () => (alvoSel = alvo.value || null);
+  if (atual) {
+    const f = fichaDe(atual);
+    p.querySelectorAll(".palco [data-atq]").forEach((b) => (b.onclick = () => {
+      const a = f.ataques[+b.dataset.atq], t = rolaDano(a.dano);
+      if (!t) return aviso(`${a.nome}: o dano "${a.dano}" não é um dado (ex.: 1d4).`);
+      const quem = L.find((c) => c.uid === alvoSel);
+      const dados = t.dados.length > 1 ? " [" + t.dados.join(", ") + "]" : "";
+      registra(quem ? `${atual.nome} atacou ${quem.nome} com ${a.nome} (${a.dano}): ${t.total} de dano${dados}.` : `${atual.nome} rolou ${a.nome} (${a.dano}): ${t.total}${dados}.`);
+      if (quem) { som("dano"); muda(quem, "dano", t.total); } else { salvaBat(); telaAdmin(); }
+    }));
+    p.querySelectorAll(".palco [data-teste]").forEach((b) => (b.onclick = () => {
+      const k = +b.dataset.teste, lados = DADOS[f.atributos[k]], n = 1 + Math.floor(Math.random() * lados);
+      registra(`${atual.nome} testou ${ATR[k]} (d${lados}): ${n}, ${resultado(n)}`);
+      salvaBat(); telaAdmin();
+    }));
+  }
 
   p.querySelectorAll(".lutador").forEach((el) => {
     const i = +el.dataset.i, c = L[i], f = fichaDe(c);
@@ -684,34 +770,22 @@ function painelBatalha() {
     el.querySelectorAll("[data-e2]").forEach((b) => (b.onclick = () => muda(c, b.dataset.e2, +b.dataset.d)));
     el.querySelector("[data-tira]").onclick = () => muda(c, "dano", q());
     el.querySelector("[data-cura]").onclick = () => muda(c, "dano", -q());
-    el.querySelectorAll("[data-atq]").forEach((b) => (b.onclick = () => {
-      const a = f.ataques[+b.dataset.atq], t = rolaDano(a.dano);
-      if (!t) return aviso(`${a.nome}: o dano "${a.dano}" não é um dado (ex.: 1d4).`);
-      ultimo = t.total;
-      registra(`${c.nome} usou ${a.nome} (${a.dano}): ${t.total} de dano${t.dados.length > 1 ? " [" + t.dados.join(", ") + "]" : ""}.`);
-      salvaBat(); telaAdmin();
-    }));
-    el.querySelectorAll("[data-teste]").forEach((b) => (b.onclick = () => {
-      const k = +b.dataset.teste, lados = DADOS[f.atributos[k]], n = 1 + Math.floor(Math.random() * lados);
-      registra(`${c.nome} testou ${ATR[k]} (d${lados}): ${n}, ${resultado(n)}`);
-      salvaBat(); telaAdmin();
-    }));
     el.querySelector("[data-ini]").onchange = (e) => {
-      const atual = L[bat.vez];
+      const agora = L[bat.vez];
       c.ini = e.target.value === "" ? null : Math.min(99, Math.max(-99, parseInt(e.target.value, 10) || 0));
       L.sort((a, b) => (b.ini ?? -999) - (a.ini ?? -999));
-      bat.vez = Math.max(0, L.indexOf(atual));
+      bat.vez = Math.max(0, L.indexOf(agora));
       salvaBat(); telaAdmin();
     };
     el.querySelector("[data-cond]").onchange = (e) => {
       c.cond = e.target.value.slice(0, 60);
-      if (c.cond) registra(`${c.nome}: ${c.cond}.`);
-      salvaBat();
+      registra(c.cond ? `${c.nome}: ${c.cond}.` : `${c.nome} está normal de novo.`);
+      salvaBat(); telaAdmin();
     };
     el.querySelector("[data-sai]").onclick = () => {
-      const atual = L[bat.vez];
+      const agora = L[bat.vez];
       L.splice(i, 1);
-      bat.vez = atual === c ? Math.min(i, Math.max(0, L.length - 1)) : Math.max(0, L.indexOf(atual));
+      bat.vez = agora === c ? Math.min(i, Math.max(0, L.length - 1)) : Math.max(0, L.indexOf(agora));
       registra(`${c.nome} saiu da batalha.`);
       salvaBat(); telaAdmin();
     };
@@ -732,6 +806,53 @@ function painelNotas() {
     clearTimeout(notasT);
     notasT = setTimeout(async () => { await api("mestre/notas", "PUT", { texto: notas }); mostra("salvo"); }, 700);
   };
+}
+
+// ---- jogador: acompanha a batalha (pergunta ao servidor a cada 4 segundos) ----
+let vigia = null, ultimaBat = null;
+function combateHtml(b) {
+  const eu = b.lutadores.find((l) => l.voce), vez = b.lutadores.find((l) => l.vez);
+  const minha = b.comecou && eu && eu.vez;
+  const lista = `<ol>${b.lutadores.map((l) => `<li class="${b.comecou && l.vez ? "vez" : ""}${l.estado === "caído" ? " caido" : ""}">${esc(l.nome)}${l.voce ? " (você)" : ""} <span class="est">· ${[TIPOS[l.tipo], l.voce ? "" : l.estado, l.cond].filter(Boolean).map(esc).join(" · ")}</span></li>`).join("")}</ol>`;
+  const topo = !b.comecou ? `<h2>&#9876; Em batalha!</h2><p>O mestre está preparando a luta. Esperando a ordem de quem age...</p>`
+    : minha ? `<h2>&#9876; É a sua vez!</h2><p>Diga ao mestre o que você faz. Rodada ${b.rodada}.</p>`
+    : `<h2>&#9876; Em batalha · Rodada ${b.rodada}</h2><p>Vez de <b>${esc(vez?.nome || "?")}</b>.</p>`;
+  return `<div class="combate${minha ? " minha" : ""}" role="region" aria-label="Batalha">${topo}<span class="mini">Ordem de quem age:</span>${lista}</div>`;
+}
+function vigiarBatalha() {
+  clearInterval(vigia);
+  ultimaBat = null;
+  if (!token || estado?.adm) return;
+  const olhar = async () => {
+    if (document.hidden || !ficha || estado?.adm) return;
+    let d;
+    try {
+      const r = await fetch("/api/batalha", { headers: { authorization: "Bearer " + token } });
+      if (r.status === 401) return sair();
+      if (!r.ok) return;
+      d = await r.json();
+    } catch { return; }
+    if (!ficha || estado?.adm) return;
+    const antes = ultimaBat, b = d.batalha;
+    const minhaVez = (x) => x?.comecou && x.lutadores.some((l) => l.voce && l.vez);
+    if (b && !antes) { som("batalha"); aviso("Você entrou em batalha!"); }
+    else if (!b && antes) aviso("A batalha acabou.");
+    else if (minhaVez(b) && !minhaVez(antes)) { som("turno"); aviso("É a sua vez!"); }
+    ultimaBat = b;
+    const c = $("#combate");
+    if (c) c.innerHTML = b ? combateHtml(b) : "";
+    // a vida e a sanidade mudaram (o mestre tirou ou curou)
+    if (d.dano !== (ficha.dano || 0) || d.abalo !== (ficha.abalo || 0)) {
+      som(d.dano > (ficha.dano || 0) ? "dano" : d.abalo > (ficha.abalo || 0) ? "abalo" : "cura");
+      ficha.dano = d.dano; ficha.abalo = d.abalo;
+      const br = $("#barras");
+      if (br) br.innerHTML = barras(false);
+      const sm = maxSan(ficha.atributos);
+      tela.classList.toggle("louco", tipoDe(ficha) !== "monstro" && sm - (ficha.abalo || 0) <= sm * 0.3);
+    }
+  };
+  olhar();
+  vigia = setInterval(olhar, 4000);
 }
 
 function barras(editavel) {
@@ -766,7 +887,8 @@ function telaFicha() {
   tela.innerHTML = `<h1>${esc(ficha.nome)}${pj ? "" : `<span class="tag ${tipo}">${TIPOS[tipo]}</span>`}</h1>
   <div class="linha abas">${abas.map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
   ${estado.adm && pj && ficha.pronta ? `<p class="selo">Ficha finalizada pelo jogador.</p>` : ""}
-  ${barras(estado.adm)}
+  <div id="combate">${!estado.adm && ultimaBat ? combateHtml(ultimaBat) : ""}</div>
+  <div id="barras">${barras(estado.adm)}</div>
   <div class="cena"><canvas id="eu"></canvas></div><div id="corpo"></div>
   <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button>${pj ? `<button id="finalizar">Finalizar ficha</button>` : ""}`}${estado.adm && pj && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
   boneco($("#eu"), ficha.visual, corpo, 8);
