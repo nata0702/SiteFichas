@@ -200,19 +200,26 @@ h2::before{content:"";display:inline-block;width:12px;height:16px;margin-right:8
 #msg:not(:empty)::before{content:"";position:absolute;left:4px;top:7px;width:12px;height:18px;
   background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='18' shape-rendering='crispEdges'><rect x='5' y='0' width='2' height='2' fill='%23ffe27a'/><rect x='4' y='2' width='4' height='3' fill='%23ffb347'/><rect x='5' y='3' width='2' height='2' fill='%23fff3b0'/><rect x='5' y='5' width='2' height='1' fill='%232a1d18'/><rect x='3' y='6' width='6' height='10' fill='%23e6dfcc'/><rect x='7' y='6' width='2' height='10' fill='%23b9b19c'/><rect x='3' y='8' width='1' height='3' fill='%23ffffff'/><rect x='1' y='16' width='10' height='2' fill='%23c9a24b'/></svg>") no-repeat;animation:vela 3.1s steps(1,end) infinite}
 /* tela de entrada */
-.entrada{text-align:center;padding-top:10px}
-.entrada h1{margin:4px auto 18px;font-size:clamp(46px,13vw,76px);letter-spacing:.14em}
-.entrada .sobre{margin:0;color:#8a8f88;letter-spacing:.3em;text-transform:uppercase;font-size:13px}
-.entrada .presente{width:180px;height:162px;margin:6px auto 0;filter:drop-shadow(0 10px 14px #000)}
-.entrada .presente .olhos{animation:pisca-olho 5.5s steps(1,end) infinite;filter:drop-shadow(0 0 2px #ff2a2a)}
-.entrada .presente .tampa{animation:tampa 7s steps(1,end) infinite;transform-origin:6px 12px}
-@keyframes pisca-olho{0%,46%,49%,100%{opacity:1}47%,48%{opacity:0}}
-@keyframes tampa{0%,88%,100%{transform:rotate(-9deg)}89%{transform:rotate(-13deg) translateY(-1px)}91%{transform:rotate(-7deg)}}
-.entrada .sussurro{font-family:"Special Elite","Pixelify Sans",monospace;font-size:20px;color:var(--osso);margin:18px 0 6px}
+.entrada{text-align:center;padding-top:30px}
+.entrada h1{margin:0 auto 22px;font-size:clamp(50px,14vw,84px);letter-spacing:.14em}
 .entrada form{justify-content:center}
-.entrada .rodape{margin-top:26px;color:#6d716b;font-size:14px;font-style:italic;letter-spacing:.06em}
-.sobre-mestre{margin:0;color:#8a8f88;letter-spacing:.3em;text-transform:uppercase;font-size:12px}
-@media (prefers-reduced-motion:reduce){#luzes .lamp,#luzes .queimada,#chao .olhos,#chao .janela,#msg::before,.entrada .presente .olhos,.entrada .presente .tampa{animation:none!important}}
+/* pisca-pisca pendurado em cima do título */
+.luzes-titulo{display:block;width:min(420px,92%);height:56px;margin:0 auto -14px;overflow:visible}
+.luzes-titulo .fio{fill:none;stroke:#1a1d18;stroke-width:2}
+.luzes-titulo .lamp{animation:pisca 2.4s steps(1,end) infinite}
+.luzes-titulo .lamp.b{animation-duration:3.1s}
+.luzes-titulo .lamp.c{animation-duration:1.7s}
+.luzes-titulo .queimada{fill:#1d1d1f;animation:queimada 9s steps(1,end) infinite}
+/* tela de entrada: escuro total e olhinhos piscando no escuro */
+body.inicio{background:#020203}
+body.inicio #luzes,body.inicio #chao{display:none}
+body.inicio #neve{opacity:.25}
+#olhinhos{position:fixed;inset:0;pointer-events:none;z-index:0;display:none}
+body.inicio #olhinhos{display:block}
+#olhinhos .par{position:absolute;display:flex;opacity:0;animation:espia 7s steps(1,end) infinite}
+#olhinhos .par i{display:block;background:currentColor;box-shadow:0 0 6px currentColor,0 0 14px currentColor}
+@keyframes espia{0%,12%{opacity:0;transform:scaleY(.2)}13%{opacity:.9;transform:scaleY(.4)}15%,44%{opacity:.9;transform:none}45%,46%{transform:scaleY(.15)}47%,70%{opacity:.9;transform:none}71%,72%{transform:scaleY(.15)}73%,80%{opacity:.9;transform:none}81%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#luzes .lamp,#luzes .queimada,#chao .olhos,#chao .janela,#msg::before,.luzes-titulo .lamp,.luzes-titulo .queimada{animation:none!important}#olhinhos .par{animation:none!important;opacity:.7}}
 @media (prefers-reduced-motion:reduce){body::after,h1,.louco h1,.cena::before,.cena::after,#eu,.louco #eu,.louco .barra.san,.combate.minha{animation:none!important}}
 </style>
 </head>
@@ -382,25 +389,6 @@ document.addEventListener("click", (e) => {
 }, true);
 // ================= CENÁRIO: neve, pisca-pisca e a floresta (só enfeite) =================
 const CALMO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-// presente da tela de entrada: a tampa está meio aberta e tem alguém lá dentro
-const PRESENTE = `<svg class="presente" viewBox="0 0 40 36" shape-rendering="crispEdges" aria-hidden="true">
-  <rect x="3" y="34" width="34" height="2" fill="#000" opacity=".6"/>
-  <rect x="6" y="16" width="28" height="18" fill="#5e0d14"/><rect x="29" y="16" width="5" height="18" fill="#46090f"/>
-  <rect x="6" y="16" width="28" height="2" fill="#2a0508"/>
-  <rect x="18" y="16" width="4" height="18" fill="#c9a24b"/><rect x="18" y="16" width="1" height="18" fill="#e8c770"/><rect x="21" y="16" width="1" height="18" fill="#9c7a30"/>
-  <rect x="9" y="24" width="2" height="2" fill="#7a0f18"/><rect x="26" y="20" width="2" height="2" fill="#7a0f18"/><rect x="12" y="29" width="2" height="2" fill="#7a0f18"/>
-  <rect x="7" y="12" width="26" height="5" fill="#020203"/>
-  <g class="olhos"><rect x="11" y="14" width="2" height="1" fill="#ff2a2a"/><rect x="15" y="14" width="2" height="1" fill="#ff2a2a"/><rect x="25" y="13" width="1" height="1" fill="#ff2a2a"/><rect x="28" y="13" width="1" height="1" fill="#ff2a2a"/></g>
-  <rect x="7" y="16" width="2" height="1" fill="#e6dfcc"/><rect x="10" y="16" width="1" height="2" fill="#e6dfcc"/>
-  <g class="tampa" transform="rotate(-9 6 12)">
-    <rect x="4" y="8" width="32" height="5" fill="#7a0f18"/><rect x="4" y="12" width="32" height="1" fill="#4a0910"/>
-    <rect x="18" y="8" width="4" height="5" fill="#c9a24b"/>
-    <rect x="13" y="4" width="5" height="4" fill="#c9a24b"/><rect x="22" y="4" width="5" height="4" fill="#c9a24b"/><rect x="18" y="6" width="4" height="2" fill="#e8c770"/>
-    <rect x="14" y="5" width="2" height="2" fill="#9c7a30"/><rect x="24" y="5" width="2" height="2" fill="#9c7a30"/>
-  </g>
-  <rect x="33" y="22" width="1" height="4" fill="#c9a24b"/><rect x="34" y="25" width="5" height="4" fill="#e6dfcc"/><rect x="35" y="26" width="3" height="1" fill="#7a0f18"/>
-</svg>`;
-
 // neve: flocos caindo devagar, balançando
 (() => {
   const cv = document.querySelector("#neve"), g = cv.getContext("2d");
@@ -431,31 +419,61 @@ const PRESENTE = `<svg class="presente" viewBox="0 0 40 36" shape-rendering="cri
   CALMO ? desenha() : requestAnimationFrame(passo);
 })();
 
-// pisca-pisca no topo: fio caído entre ganchos, lâmpadas coloridas, algumas queimadas
+// pisca-pisca: fio caído entre ganchos, lâmpadas coloridas, algumas queimadas (usado no topo e em cima do título "Natal")
+const CORES_LUZ = ["#ff3b3b", "#3bd16b", "#ffd34d", "#4da3ff", "#ff8a3b"];
+function fioDeLuzes(W, seg, topo, fundo, por = [0.2, 0.4, 0.6, 0.8]) {
+  const n = Math.ceil(W / seg);
+  let d = `M0 ${topo}`, bulbos = "", k = 0;
+  for (let i = 0; i < n; i++) {
+    const x0 = i * seg, x1 = Math.min(W, x0 + seg), cx = (x0 + x1) / 2;
+    d += ` Q${cx} ${fundo} ${x1} ${topo}`;
+    for (const t of por) {
+      const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) ** 2 * topo + 2 * (1 - t) * t * fundo + t * t * topo;
+      const cor = CORES_LUZ[k % CORES_LUZ.length], queimada = k % 7 === 5, cls = ["a", "b", "c"][k % 3];
+      bulbos += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((t - 0.5) * 30).toFixed(0)})"><rect x="-2" y="0" width="4" height="4" fill="#2b2f2a"/>` +
+        (queimada ? `<ellipse class="queimada" cx="0" cy="10" rx="4" ry="6" style="animation-delay:-${(k * 1.3) % 9}s"/>`
+                  : `<ellipse class="lamp ${cls}" cx="0" cy="10" rx="4" ry="6" fill="${cor}" style="filter:drop-shadow(0 0 5px ${cor});animation-delay:-${(k * 0.37) % 3}s"/><rect x="-2" y="6" width="1" height="3" fill="#fff" opacity=".6"/>`) + `</g>`;
+      k++;
+    }
+  }
+  return `<path class="fio" d="${d}"/>${bulbos}`;
+}
 (() => {
   const svg = document.querySelector("#luzes");
-  const CORES = ["#ff3b3b", "#3bd16b", "#ffd34d", "#4da3ff", "#ff8a3b"];
-  const monta = () => {
-    const W = innerWidth, seg = W < 500 ? 110 : 150, n = Math.ceil(W / seg) + 1, fundo = 30;
-    let d = "M0 4", bulbos = "", k = 0;
-    for (let i = 0; i < n; i++) {
-      const x0 = i * seg, x1 = x0 + seg, cx = x0 + seg / 2;
-      d += ` Q${cx} ${fundo} ${x1} 4`;
-      for (const t of [0.2, 0.4, 0.6, 0.8]) {
-        const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) ** 2 * 4 + 2 * (1 - t) * t * fundo + t * t * 4;
-        const cor = CORES[k % CORES.length], queimada = k % 7 === 5, cls = ["a", "b", "c"][k % 3];
-        bulbos += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((t - 0.5) * 30).toFixed(0)})"><rect x="-2" y="0" width="4" height="4" fill="#2b2f2a"/>` +
-          (queimada ? `<ellipse class="queimada" cx="0" cy="10" rx="4" ry="6" style="animation-delay:-${(k * 1.3) % 9}s"/>`
-                    : `<ellipse class="lamp ${cls}" cx="0" cy="10" rx="4" ry="6" fill="${cor}" style="filter:drop-shadow(0 0 5px ${cor});animation-delay:-${(k * 0.37) % 3}s"/><rect x="-2" y="6" width="1" height="3" fill="#fff" opacity=".6"/>`) + `</g>`;
-        k++;
-      }
-    }
-    svg.innerHTML = `<path class="fio" d="${d}"/>${bulbos}`;
-  };
+  const monta = () => { const W = innerWidth; svg.innerHTML = fioDeLuzes(W + 150, W < 500 ? 110 : 150, 4, 30); };
   addEventListener("resize", monta);
   monta();
 })();
-
+// pisca-pisca do título da entrada: dois laços pendurados entre três pregos
+const LUZES_TITULO = `<svg class="luzes-titulo" viewBox="0 0 420 56" aria-hidden="true">${fioDeLuzes(420, 210, 6, 46, [0.12, 0.27, 0.42, 0.58, 0.73, 0.88])}
+  ${[2, 210, 418].map((x) => `<rect x="${x - 2}" y="2" width="4" height="6" fill="#4a4d48"/>`).join("")}</svg>`;
+// olhinhos no escuro da entrada: aparecem, piscam e somem, cada vez num lugar
+(() => {
+  const caixa = document.createElement("div");
+  caixa.id = "olhinhos"; caixa.setAttribute("aria-hidden", "true");
+  document.body.prepend(caixa);
+  const CORES = ["#ff2a2a", "#ff2a2a", "#ff2a2a", "#ffcf3a", "#b6ff4a", "#ff5a2a"];
+  const lugar = (el) => {
+    // evita o meio da tela, onde ficam o título e a senha
+    let x, y;
+    const estreito = innerWidth < 600;
+    do { x = Math.random() * 90 + 3; y = Math.random() * 90 + 4; }
+    while (estreito ? y > 8 && y < 48 : x > 25 && x < 75 && y > 6 && y < 50);
+    el.style.left = x + "%"; el.style.top = y + "%";
+  };
+  const n = innerWidth < 600 ? 10 : 18;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div"), t = 1 + Math.floor(Math.random() * 3), cor = CORES[i % CORES.length];
+    el.className = "par";
+    el.style.color = cor; el.style.gap = t * (2 + Math.floor(Math.random() * 3)) + "px";
+    el.innerHTML = `<i style="width:${t * 3}px;height:${t * 2}px"></i><i style="width:${t * 3}px;height:${t * 2}px"></i>`;
+    el.style.animationDuration = 5 + Math.random() * 7 + "s";
+    el.style.animationDelay = -Math.random() * 10 + "s";
+    lugar(el);
+    el.addEventListener("animationiteration", () => lugar(el));
+    caixa.append(el);
+  }
+})();
 // floresta lá embaixo: pinheiros, uma casa com a janela acesa e um vulto com chifres que às vezes abre os olhos
 (() => {
   let semente = 7;
@@ -708,9 +726,8 @@ function sair() {
 
 function telaSenha() {
   tela.className = "";
-  tela.innerHTML = `<div class="entrada"><p class="sobre">uma noite feliz... talvez</p><h1>Natal</h1>${PRESENTE}
-    <p class="sussurro">Sussurre a senha para entrar...</p><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>
-    <p class="rodape">Não abra os presentes antes da meia-noite.</p></div>`;
+  document.body.classList.add("inicio");
+  tela.innerHTML = `<div class="entrada">${LUZES_TITULO}<h1>Natal</h1><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form></div>`;
   $("form").onsubmit = async (e) => {
     e.preventDefault(); aviso("");
     token = (await api("entrar", "POST", { senha: $("#s").value })).token;
@@ -722,6 +739,7 @@ function telaSenha() {
 }
 
 async function carregar() {
+  document.body.classList.remove("inicio");
   estado = await api("fichas");
   for (const f of estado.fichas) f.visual = visualDe(f.visual);
   if (estado.adm) {
@@ -766,7 +784,7 @@ function telaAdmin() {
   ficha = null; tela.className = "";
   document.body.classList.add("largo");
   const vivos = bat.lista.length;
-  tela.innerHTML = `<p class="sobre-mestre">o livro de quem conta a história</p><h1>Mestre</h1>
+  tela.innerHTML = `<h1>Mestre</h1>
   <div class="linha abas">${ABAS_M.map((n, i) => `<button data-m="${i}" aria-pressed="${abaM === i}">${n}${i === 3 && vivos ? ` (${vivos})` : ""}</button>`).join("")}</div>
   <div id="painel"></div>
   <div class="linha"><button id="sair">Sair</button></div>`;

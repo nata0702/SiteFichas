@@ -66,6 +66,7 @@ Sons curtos nos botões, nas rolagens, ao salvar/finalizar e quando vida ou sani
 O botão "Som" no canto da tela liga e desliga, e o navegador lembra a escolha.
 
 ## Cenário (só enfeite)
-Neve caindo, pisca-pisca no topo (com lâmpadas queimadas que às vezes piscam vermelho), lua, floresta de pinheiros com uma casa de janela acesa
-e um vulto de chifres que de vez em quando abre os olhos. Títulos com sangue escorrendo, gelo pendurado nos painéis e uma tela de entrada com um presente que tem algo dentro.
+Entrada: só "Natal" com um pisca-pisca pendurado em cima, fundo escuro e vários olhinhos que aparecem, piscam e somem.
+Dentro do site: neve caindo, pisca-pisca no topo (com lâmpadas queimadas que às vezes piscam vermelho), lua, floresta de pinheiros com uma casa de janela acesa
+e um vulto de chifres que de vez em quando abre os olhos. Títulos com sangue escorrendo e gelo pendurado nos painéis.
 Tudo fica no começo do script de public/index.html (parte "CENÁRIO") e no CSS marcado como "CENÁRIO". Quem pede menos movimento no sistema vê tudo parado.
