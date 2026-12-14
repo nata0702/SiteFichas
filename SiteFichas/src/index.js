@@ -8,7 +8,7 @@ const PONTOS = 5; // pontos que o jogador distribui (cada um sobe um dado)
 // Máximo = BASE + 2 x lados do dado do atributo. Mude aqui (e igual em public/index.html).
 const DADOS = [6, 8, 10, 12];
 const BASE_VIDA = 6, BASE_SAN = 6;
-const maxVida = (a) => BASE_VIDA + 2 * DADOS[a[2]]; // Vigor
+const maxVida = (a, extra = 0) => Math.max(1, BASE_VIDA + 2 * DADOS[a[2]] + extra); // Vigor (+ vida extra que o mestre dá)
 const maxSan = (a) => BASE_SAN + 2 * DADOS[a[4]]; // Coragem
 
 // inventário: lista de { nome, peso (kg, por unidade), qtd }
@@ -27,6 +27,9 @@ const ataques = (v) =>
     .map((x) => ({ nome: limpo(x?.nome, 40), dano: limpo(x?.dano, 20) }))
     .filter((x) => x.nome);
 const ATAQUES_PADRAO = [{ nome: "Soco", dano: "1d4" }];
+// tipos de ficha: pj (jogador, entra com senha), npc e monstro (só o mestre vê)
+const TIPOS = ["pj", "npc", "monstro"];
+const EXTRA_MIN = -20, EXTRA_MAX = 500;
 // corpo: 0 baixo, 1 médio, 2 alto (fichas antigas guardavam a altura em cm: converte)
 const corpoDe = (f) => (Number.isInteger(f.corpo) && f.corpo >= 0 && f.corpo <= 2 ? f.corpo : (f.altura || 170) < 160 ? 0 : (f.altura || 170) > 180 ? 2 : 1);
 
@@ -42,10 +45,11 @@ export class Sala extends DurableObject {
     this.sql = ctx.storage.sql;
     this.q("CREATE TABLE IF NOT EXISTS fichas (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, senha TEXT UNIQUE, visual TEXT, atributos TEXT)");
     // colunas novas (bancos antigos recebem aqui; se já existir, o erro é ignorado)
-    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0", "inventario TEXT DEFAULT '[]'", "altura INTEGER DEFAULT 170", "corpo INTEGER DEFAULT -1", "ataques TEXT"]) {
+    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0", "inventario TEXT DEFAULT '[]'", "altura INTEGER DEFAULT 170", "corpo INTEGER DEFAULT -1", "ataques TEXT", "tipo TEXT DEFAULT 'pj'", "extra INTEGER DEFAULT 0"]) {
       try { this.q("ALTER TABLE fichas ADD COLUMN " + c); } catch {}
     }
     this.q("CREATE TABLE IF NOT EXISTS segredo (v TEXT)");
+    this.q("CREATE TABLE IF NOT EXISTS mestre (k TEXT PRIMARY KEY, v TEXT)"); // batalha e anotações do mestre
     this.q("CREATE TABLE IF NOT EXISTS erros (ip TEXT, t INTEGER)");
     if (!this.q("SELECT v FROM segredo").length) this.q("INSERT INTO segredo VALUES (?)", hex(crypto.getRandomValues(new Uint8Array(32))));
   }
@@ -78,6 +82,7 @@ export class Sala extends DurableObject {
       dano: f.dano || 0, abalo: f.abalo || 0,
       inventario: JSON.parse(f.inventario || "[]"), corpo: corpoDe(f),
       ataques: f.ataques == null ? ATAQUES_PADRAO : JSON.parse(f.ataques),
+      tipo: f.tipo || "pj", extra: f.extra || 0,
       ...(adm && { senha: f.senha }),
     };
   }
@@ -92,7 +97,7 @@ export class Sala extends DurableObject {
       this.q("DELETE FROM erros WHERE t < ?", Date.now() - 600000);
       if (this.q("SELECT 1 FROM erros WHERE ip = ?", ip).length >= 15) return json({ erro: "Muitas tentativas. Espere 10 minutos." }, 429);
       const senha = String(corpo.senha ?? "").slice(0, 60);
-      let id = this.q("SELECT id FROM fichas WHERE senha = ?", senha)[0]?.id;
+      let id = this.q("SELECT id FROM fichas WHERE senha = ? AND (tipo IS NULL OR tipo = 'pj')", senha)[0]?.id;
       if (!id && (await this.ehAdmin(senha))) id = "adm";
       if (!id) {
         this.q("INSERT INTO erros VALUES (?, ?)", ip, Date.now());
@@ -105,6 +110,24 @@ export class Sala extends DurableObject {
     const eu = await this.quem(req);
     if (!eu) return json({ erro: "Entre de novo." }, 401);
     const adm = eu === "adm";
+    if (rota === "mestre") {
+      if (!adm) return json({ erro: "Sem permissão." }, 403);
+      const pega = (k) => this.q("SELECT v FROM mestre WHERE k = ?", k)[0]?.v;
+      const guarda = (k, v) => this.q("INSERT INTO mestre (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, v);
+      if (m === "GET") return json({ batalha: JSON.parse(pega("batalha") || "null"), notas: pega("notas") || "" });
+      if (m === "PUT" && alvo === "batalha") {
+        if (!Array.isArray(corpo.lista)) return json({ erro: "Batalha inválida." }, 400);
+        const txt = JSON.stringify({ rodada: corpo.rodada | 0, vez: corpo.vez | 0, lista: corpo.lista.slice(0, 60), log: (Array.isArray(corpo.log) ? corpo.log : []).slice(0, 60).map((x) => limpo(x, 200)) });
+        if (txt.length > 100000) return json({ erro: "Batalha grande demais." }, 400);
+        guarda("batalha", txt);
+        return json({ ok: true });
+      }
+      if (m === "PUT" && alvo === "notas") {
+        guarda("notas", String(corpo.texto ?? "").slice(0, 10000));
+        return json({ ok: true });
+      }
+      return json({ erro: "Não encontrado." }, 404);
+    }
     if (rota !== "fichas") return json({ erro: "Não encontrado." }, 404);
 
     if (m === "GET") {
@@ -113,7 +136,24 @@ export class Sala extends DurableObject {
       return json({ adm, pontos: PONTOS, fichas: f.map((x) => this.saida(x, adm)) });
     }
     if (m === "POST" && adm) {
-      const nome = limpo(corpo.nome, 30), senha = String(corpo.senha ?? "").slice(0, 60);
+      const nome = limpo(corpo.nome, 30);
+      // duplicar um NPC ou monstro (ex.: vários goblins iguais)
+      if (corpo.de !== undefined) {
+        const o = this.q("SELECT * FROM fichas WHERE id = ?", Number(corpo.de))[0];
+        if (!o || !o.tipo || o.tipo === "pj") return json({ erro: "Só dá para duplicar NPC ou monstro." }, 400);
+        this.q("INSERT INTO fichas (nome, senha, visual, atributos, historia, personalidade, inventario, corpo, ataques, tipo, extra) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          nome || limpo(o.nome + " (cópia)", 30), o.visual, o.atributos, o.historia, o.personalidade, o.inventario, o.corpo, o.ataques, o.tipo, o.extra || 0);
+        return json({ ok: true });
+      }
+      const tipo = TIPOS.includes(corpo.tipo) ? corpo.tipo : "pj";
+      if (tipo !== "pj") {
+        if (!nome) return json({ erro: "Dê um nome." }, 400);
+        // NPC e monstro não têm senha: ninguém entra com eles
+        this.q("INSERT INTO fichas (nome, senha, visual, atributos, tipo) VALUES (?, NULL, ?, ?, ?)", nome,
+          tipo === "monstro" ? "[8,0,0,3,11,11,0,2,8,0,0]" : "[0,1,0,0,3,6,0,0,0,0,0]", "[0,0,0,0,0]", tipo);
+        return json({ ok: true });
+      }
+      const senha = String(corpo.senha ?? "").slice(0, 60);
       if (!nome || senha.length < 4) return json({ erro: "Dê um nome e uma senha com 4 ou mais caracteres." }, 400);
       if (this.q("SELECT 1 FROM fichas WHERE senha = ?", senha).length || (await this.ehAdmin(senha)))
         return json({ erro: "Essa senha já está em uso." }, 400);
@@ -130,7 +170,7 @@ export class Sala extends DurableObject {
         if (sub === "reabrir") this.q("UPDATE fichas SET pronta = 0 WHERE id = ?", id);
         else {
           const at = JSON.parse(f.atributos);
-          const dano = Math.min(maxVida(at), Math.max(0, parseInt(corpo.dano, 10) || 0));
+          const dano = Math.min(maxVida(at, f.extra || 0), Math.max(0, parseInt(corpo.dano, 10) || 0));
           const abalo = Math.min(maxSan(at), Math.max(0, parseInt(corpo.abalo, 10) || 0));
           this.q("UPDATE fichas SET dano = ?, abalo = ? WHERE id = ?", dano, abalo, id);
         }
@@ -148,10 +188,12 @@ export class Sala extends DurableObject {
       const inv = Array.isArray(corpo.inventario) ? JSON.stringify(inventario(corpo.inventario)) : f.inventario || "[]";
       const tam = corpo.corpo === undefined ? corpoDe(f) : Math.min(2, Math.max(0, parseInt(corpo.corpo, 10) || 0));
       const atq = Array.isArray(corpo.ataques) ? JSON.stringify(ataques(corpo.ataques)) : f.ataques;
+      // vida extra: só o mestre muda (bom para monstros chefes)
+      const extra = adm && corpo.extra !== undefined ? Math.min(EXTRA_MAX, Math.max(EXTRA_MIN, parseInt(corpo.extra, 10) || 0)) : f.extra || 0;
       // se os atributos mudaram, o dano/abalo nunca passa do novo máximo
-      const dano = Math.min(f.dano || 0, maxVida(at)), abalo = Math.min(f.abalo || 0, maxSan(at));
-      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ?, inventario = ?, corpo = ?, ataques = ? WHERE id = ?",
-        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, inv, tam, atq, id);
+      const dano = Math.min(f.dano || 0, maxVida(at, extra)), abalo = Math.min(f.abalo || 0, maxSan(at));
+      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ?, inventario = ?, corpo = ?, ataques = ?, extra = ? WHERE id = ?",
+        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, inv, tam, atq, extra, id);
       return json({ ok: true });
     }
     if (m === "DELETE" && adm) {

@@ -33,6 +33,20 @@ Só o mestre mexe na vida/sanidade atual (botões - e + ao abrir a ficha do pers
 Quando o jogador clica em "Finalizar ficha" (e confirma), a ficha trava: ao entrar com a senha ele só vê uma aba "Ficha", sem editar nada.
 O servidor também recusa qualquer alteração. O mestre pode abrir a ficha e clicar em "Reabrir ficha" para liberar de novo.
 
+## Painel do mestre
+Abas: Jogadores, NPCs, Monstros, Batalha e Notas.
+- **NPCs e monstros**: o mestre cria só com o nome (não têm senha; os jogadores não veem). Têm a mesma ficha (aparência, atributos, inventário, ataques).
+  Para monstros a última aba vira "Descrição" (descrição + habilidades/fraquezas) e não há sanidade.
+  "Duplicar" copia a ficha inteira. Na aparência há peles de monstro (verde, cinza, vermelha, pálida), presas e pontos de costura.
+- **Vida extra**: na aba Atributos o mestre soma ou tira vida máxima de qualquer ficha (de -20 a +500). Bom para chefes.
+- **Batalha**: escolha quem entra (monstros podem entrar várias vezes: Goblin, Goblin 2, Goblin 3...) ou "Todos os jogadores".
+  "Rolar iniciativa" rola o dado de Agilidade de cada um e ordena (dá para editar o número na mão). "Próximo turno" passa a vez e conta as rodadas (pula NPC/monstro caído).
+  Cada lutador tem: barra de vida (e sanidade), campo de dano/cura, botões dos ataques (rolam o dano e já preenchem o campo dos outros) e dos testes de atributo, e uma condição (envenenado, com medo...).
+  A vida dos jogadores muda na ficha deles na hora. Cada cópia de NPC/monstro tem a vida própria, só da batalha.
+  Tudo vai para o Registro. A batalha fica salva no servidor (dá para fechar e voltar). "Encerrar batalha" limpa tudo; os jogadores mantêm o que perderam.
+- **Rolador de dados** livre (1d20, 2d6+3...) nas abas de fichas e na batalha.
+- **Notas**: bloco de anotações só do mestre, salvo sozinho no servidor.
+
 ## Sons
 Sons curtos nos botões, nas rolagens, ao salvar/finalizar e quando vida ou sanidade mudam. São gerados no navegador (sem arquivos de áudio).
 O botão "Som" no canto da tela liga e desliga, e o navegador lembra a escolha.
