@@ -4,12 +4,22 @@ import { DurableObject } from "cloudflare:workers";
 const HASH_ADMIN = "41fbab44c6fe1dfad51d7114af870646ba9298233ca0d8f427ca3a9e69ecb893";
 const PONTOS = 5; // pontos que o jogador distribui (cada um sobe um dado)
 
-// Vida e Sanidade saem dos atributos (ordem: Força, Agilidade, Astúcia, Carisma, Coragem).
-// Máximo = BASE + lados do dado de cada atributo listado. Mude aqui (e igual em public/index.html).
+// Vida e Sanidade saem dos atributos (ordem: Força, Agilidade, Vigor, Carisma, Coragem).
+// Máximo = BASE + 2 x lados do dado do atributo. Mude aqui (e igual em public/index.html).
 const DADOS = [6, 8, 10, 12];
-const BASE_VIDA = 4, BASE_SAN = 4;
-const maxVida = (a) => BASE_VIDA + DADOS[a[0]] + DADOS[a[1]]; // Força + Agilidade
-const maxSan = (a) => BASE_SAN + DADOS[a[2]] + DADOS[a[4]]; // Astúcia + Coragem
+const BASE_VIDA = 6, BASE_SAN = 6;
+const maxVida = (a) => BASE_VIDA + 2 * DADOS[a[2]]; // Vigor
+const maxSan = (a) => BASE_SAN + 2 * DADOS[a[4]]; // Coragem
+
+// inventário: lista de { nome, peso (kg, por unidade), qtd }
+const inventario = (v) =>
+  (Array.isArray(v) ? v : []).slice(0, 40)
+    .map((x) => ({
+      nome: limpo(x?.nome, 40),
+      peso: Math.min(99.9, Math.max(0, Math.round((parseFloat(x?.peso) || 0) * 10) / 10)),
+      qtd: Math.min(99, Math.max(1, parseInt(x?.qtd, 10) || 1)),
+    }))
+    .filter((x) => x.nome);
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -23,7 +33,7 @@ export class Sala extends DurableObject {
     this.sql = ctx.storage.sql;
     this.q("CREATE TABLE IF NOT EXISTS fichas (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, senha TEXT UNIQUE, visual TEXT, atributos TEXT)");
     // colunas novas (bancos antigos recebem aqui; se já existir, o erro é ignorado)
-    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0"]) {
+    for (const c of ["historia TEXT DEFAULT ''", "personalidade TEXT DEFAULT ''", "pronta INTEGER DEFAULT 0", "dano INTEGER DEFAULT 0", "abalo INTEGER DEFAULT 0", "inventario TEXT DEFAULT '[]'", "altura INTEGER DEFAULT 170"]) {
       try { this.q("ALTER TABLE fichas ADD COLUMN " + c); } catch {}
     }
     this.q("CREATE TABLE IF NOT EXISTS segredo (v TEXT)");
@@ -57,6 +67,7 @@ export class Sala extends DurableObject {
       id: f.id, nome: f.nome, visual: JSON.parse(f.visual), atributos, pontos,
       historia: f.historia || "", personalidade: f.personalidade || "", pronta: !!f.pronta,
       dano: f.dano || 0, abalo: f.abalo || 0,
+      inventario: JSON.parse(f.inventario || "[]"), altura: f.altura || 170,
       ...(adm && { senha: f.senha }),
     };
   }
@@ -124,10 +135,12 @@ export class Sala extends DurableObject {
       }
       const historia = typeof corpo.historia === "string" ? corpo.historia.slice(0, 3000) : f.historia || "";
       const personalidade = typeof corpo.personalidade === "string" ? corpo.personalidade.slice(0, 1500) : f.personalidade || "";
+      const inv = Array.isArray(corpo.inventario) ? JSON.stringify(inventario(corpo.inventario)) : f.inventario || "[]";
+      const altura = corpo.altura === undefined ? f.altura || 170 : Math.min(210, Math.max(140, parseInt(corpo.altura, 10) || 170));
       // se os atributos mudaram, o dano/abalo nunca passa do novo máximo
       const dano = Math.min(f.dano || 0, maxVida(at)), abalo = Math.min(f.abalo || 0, maxSan(at));
-      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ? WHERE id = ?",
-        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, id);
+      this.q("UPDATE fichas SET visual = ?, atributos = ?, historia = ?, personalidade = ?, dano = ?, abalo = ?, pronta = ?, inventario = ?, altura = ? WHERE id = ?",
+        JSON.stringify(lista(corpo.visual, 11, 15)), JSON.stringify(at), historia, personalidade, dano, abalo, sub === "finalizar" ? 1 : f.pronta || 0, inv, altura, id);
       return json({ ok: true });
     }
     if (m === "DELETE" && adm) {

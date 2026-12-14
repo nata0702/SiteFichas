@@ -27,7 +27,7 @@ button:hover,button[aria-pressed=true]{background:var(--sangue);border-color:var
 .linha>span{flex:1;min-width:110px}
 .linha>b{min-width:120px;text-align:center;color:var(--osso)}
 .amostra{display:inline-block;width:18px;height:18px;border:2px solid var(--neve);vertical-align:middle}
-.cena{position:relative;overflow:hidden;display:flex;justify-content:center;padding-top:16px;border-bottom:14px solid #1d120d;border-top:2px solid #1d120d;
+.cena{position:relative;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;height:330px;border-bottom:14px solid #1d120d;border-top:2px solid #1d120d;
   background:
     radial-gradient(ellipse at 50% 100%,#000000aa,transparent 60%),
     radial-gradient(ellipse at 50% 15%,#c9a24b30,transparent 65%),
@@ -45,6 +45,7 @@ canvas{image-rendering:pixelated;width:160px;height:240px;position:relative;z-in
 @keyframes respira{0%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .cartao{background:var(--painel);border:1px solid #2a2c28;padding:12px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .cartao canvas{width:60px;height:90px}
+.cartao{align-items:flex-end}
 .cartao div{flex:1;min-width:180px;overflow-wrap:anywhere}
 .atrs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:16px}
 .atr{white-space:nowrap}
@@ -63,6 +64,15 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 .barra em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;color:var(--osso);text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 .selo{color:var(--azevinho);margin:4px 0;text-transform:uppercase;letter-spacing:.1em;font-size:15px}
 #mudo{position:fixed;top:8px;right:8px;z-index:60;padding:2px 8px;font-size:14px}
+.abas{flex-wrap:wrap}
+.abas button{flex:1 1 auto;padding:8px 6px;font-size:16px}
+.item{display:flex;gap:6px;align-items:center;margin:6px 0}
+.item input:first-child{flex:1;min-width:0}
+.item input[type=number]{width:72px;padding:8px 6px}
+.barra.carga i{background:repeating-linear-gradient(90deg,#b08a3c 0 6px,#8a6a2a 6px 8px)}
+.barra.carga.sobre i{background:repeating-linear-gradient(90deg,#9b1c26 0 6px,#6e0f18 6px 8px)}
+.regua{position:absolute;left:0;bottom:0;top:0;width:44px;z-index:3;pointer-events:none}
+.regua span{position:absolute;left:0;width:100%;border-top:1px solid #ffffff44;font-size:12px;color:#ffffff77;padding-left:3px;line-height:1}
 #msg{min-height:1.4em;color:var(--lampada);position:sticky;bottom:0;background:var(--noite);font-style:italic}
 /* sanidade baixa (30% ou menos): a ficha começa a falhar */
 .louco .barra.san{animation:pulsa 1.2s steps(1,end) infinite}
@@ -83,7 +93,7 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 <p id="msg" role="status"></p>
 </main>
 <script>
-const ATR = ["Força", "Agilidade", "Astúcia", "Carisma", "Coragem"], DADOS = [6, 8, 10, 12];
+const ATR = ["Força", "Agilidade", "Vigor", "Carisma", "Coragem"], DADOS = [6, 8, 10, 12];
 const PELE = ["#f6d3b3", "#e0ac7e", "#c68658", "#8d5a3b", "#5c3a28", "#b9d3c2", "#f9e0cf", "#9cc5e8"];
 const COR = ["#2a1d18", "#7a4a26", "#e3b54b", "#b3394a", "#e8eef7", "#3f8f5f", "#3d6fc4", "#8556b8", "#e08a3c", "#e58fb0", "#4fc3c7", "#6b6f7a"];
 // [nome, opções, paleta]: a ordem é a mesma do vetor "visual" (e os 7 primeiros itens mantêm a ordem antiga)
@@ -98,10 +108,15 @@ const OPC = [
   ["Enfeite", ["nada", "capa", "gravata", "gravata-borboleta", "medalha", "sino"]]
 ];
 // Vida e Sanidade saem dos atributos (mesma conta de src/index.js).
-// Ordem dos atributos: Força, Agilidade, Astúcia, Carisma, Coragem.
-const BASE_VIDA = 4, BASE_SAN = 4;
-const maxVida = (a) => BASE_VIDA + DADOS[a[0]] + DADOS[a[1]]; // Força + Agilidade
-const maxSan = (a) => BASE_SAN + DADOS[a[2]] + DADOS[a[4]]; // Astúcia + Coragem
+// Ordem dos atributos: Força, Agilidade, Vigor, Carisma, Coragem.
+const BASE_VIDA = 6, BASE_SAN = 6;
+const maxVida = (a) => BASE_VIDA + 2 * DADOS[a[2]]; // 6 + 2 x dado de Vigor
+const maxSan = (a) => BASE_SAN + 2 * DADOS[a[4]]; // 6 + 2 x dado de Coragem
+const KG_POR_FORCA = 5;
+const capacidade = (a) => KG_POR_FORCA * DADOS[a[0]]; // kg que dá pra carregar: 5 x dado de Força
+const ALTURA_BASE = 170; // cm em que o boneco tem o tamanho "normal"
+const PX_POR_CM = (240 * 0.87) / ALTURA_BASE; // o desenho ocupa cerca de 87% do quadro (a régua usa isso)
+const metros = (cm) => (cm / 100).toFixed(2).replace(".", ",") + " m";
 const PADRAO = [0, 1, 0, 0, 3, 6, 0, 0, 0, 0, 0];
 // fichas antigas têm menos itens: completa com o padrão
 const visualDe = (v) => PADRAO.map((d, i) => (Number.isInteger(v?.[i]) ? v[i] : d));
@@ -407,6 +422,8 @@ function telaAdmin() {
     el.innerHTML = `<canvas></canvas><div><b>${nome}</b>${f.pronta ? " (finalizada)" : ""}<br>Senha: ${esc(f.senha)}<span class="atrs">${ATR.map((a, i) =>
       `<span class="atr">${a} <button data-a="${i}" data-d="-1" aria-label="Diminuir ${a} de ${nome}">-</button> <b data-n="${i}">d${DADOS[f.atributos[i]]}</b> <button data-a="${i}" data-d="1" aria-label="Aumentar ${a} de ${nome}">+</button></span>`).join("")}</span></div><button class="abrir">Abrir</button><button class="perigo apagar">Apagar</button>`;
     boneco(el.querySelector("canvas"), f.visual);
+    const k = (f.altura || ALTURA_BASE) / ALTURA_BASE, cvc = el.querySelector("canvas");
+    cvc.style.width = 60 * k + "px"; cvc.style.height = 90 * k + "px";
     const abrir = el.querySelector(".abrir"), apagar = el.querySelector(".apagar");
     el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => {
       const i = +b.dataset.a, d = +b.dataset.d, novo = f.atributos[i] + d;
@@ -446,15 +463,24 @@ function telaFicha() {
   const gastos = soma();
   const limite = ficha.pontos ?? estado.pontos;
   const travada = ficha.pronta && !estado.adm; // jogador com ficha finalizada: só vê
-  const abas = travada ? ["Ficha"] : ["Aparência", "Atributos", "História"];
+  const abas = travada ? ["Ficha"] : ["Aparência", "Atributos", "Inventário", "História"];
+  ficha.inventario = ficha.inventario || [];
+  const altura = ficha.altura || ALTURA_BASE, k = altura / ALTURA_BASE;
+  const pesoTotal = () => Math.round(ficha.inventario.reduce((t, i) => t + i.peso * i.qtd, 0) * 10) / 10;
+  const cargaHtml = () => {
+    const cap = capacidade(ficha.atributos), p = pesoTotal(), sobre = p > cap;
+    return `<div class="medidor"><span>Carga</span><div class="barra carga${sobre ? " sobre" : ""}" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${p}"><i style="width:${Math.min(100, cap ? (p / cap) * 100 : 0)}%"></i><em>${p}/${cap} kg</em></div></div>${sobre ? `<p class="selo">Sobrecarregado: você está lento.</p>` : ""}`;
+  };
+  const regua = [100, 150, 200].map((cm) => `<span style="bottom:${Math.round(cm * PX_POR_CM)}px">${cm}</span>`).join("");
   if (aba >= abas.length) aba = 0;
   tela.innerHTML = `<h1>${esc(ficha.nome)}</h1>
-  <div class="linha">${abas.map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
+  <div class="linha abas">${abas.map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
   ${estado.adm && ficha.pronta ? `<p class="selo">Ficha finalizada pelo jogador.</p>` : ""}
   ${barras(estado.adm)}
-  <div class="cena"><canvas id="eu"></canvas></div><div id="corpo"></div>
+  <div class="cena"><div class="regua" aria-hidden="true">${regua}</div><canvas id="eu"></canvas></div><div id="corpo"></div>
   <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button><button id="finalizar">Finalizar ficha</button>`}${estado.adm && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
   boneco($("#eu"), ficha.visual);
+  $("#eu").style.width = 160 * k + "px"; $("#eu").style.height = 240 * k + "px";
   // sanidade em 30% ou menos: a ficha começa a falhar (efeito visual)
   tela.className = maxSan(ficha.atributos) - (ficha.abalo || 0) <= maxSan(ficha.atributos) * 0.3 ? "louco" : "";
   const c = $("#corpo");
@@ -462,10 +488,12 @@ function telaFicha() {
   if (travada) {
     c.innerHTML = `<p>Seu destino está selado. Só o mestre pode mudá-lo.</p>` + ATR.map((a, i) => linhaAtr(a, i, false)).join("") +
       `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>
+      <p>Altura: <b>${metros(altura)}</b></p>
+      <h2>Inventário</h2><div id="carga">${cargaHtml()}</div><div class="texto">${ficha.inventario.length ? ficha.inventario.map((i) => `${i.qtd}x ${esc(i.nome)} (${Math.round(i.peso * i.qtd * 10) / 10} kg)`).join("\n") : "(vazio)"}</div>
       <h2>História</h2><div class="texto">${esc(ficha.historia || "(em branco)")}</div>
       <h2>Personalidade</h2><div class="texto">${esc(ficha.personalidade || "(em branco)")}</div>`;
   } else if (aba === 0) {
-    c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div>` + OPC.map(([nome, o, cores], i) => {
+    c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div><div class="linha"><span>Altura</span><button data-h="-1" aria-label="Altura: diminuir">&lt;</button><b>${metros(altura)}</b><button data-h="1" aria-label="Altura: aumentar">&gt;</button></div>` + OPC.map(([nome, o, cores], i) => {
       const v = ficha.visual[i];
       const rotulo = cores ? `<span class="amostra" style="background:${cores[v]}"></span> ${v + 1}` : (o[v] ?? v + 1);
       return `<div class="linha"><span>${nome}</span><button data-v="${i}" data-d="-1" aria-label="${nome}: anterior">&lt;</button><b>${rotulo}</b><button data-v="${i}" data-d="1" aria-label="${nome}: próximo">&gt;</button></div>`;
@@ -473,8 +501,17 @@ function telaFicha() {
   } else if (aba === 1) {
     c.innerHTML = `<p>Todo atributo começa em d6. Pontos para subir o dado: <b>${estado.adm ? "livre (mestre)" : limite - gastos}</b></p>` +
       ATR.map((a, i) => linhaAtr(a, i, true)).join("") +
-      `<p>Vida = ${BASE_VIDA} + Força + Agilidade. Sanidade = ${BASE_SAN} + Astúcia + Coragem (valor de cada dado).</p>
+      `<p>Vida = ${BASE_VIDA} + 2 x Vigor. Sanidade = ${BASE_SAN} + 2 x Coragem. Carga = ${KG_POR_FORCA} kg x Força (valor do dado).</p>
       <p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>`;
+  } else if (aba === 2) {
+    c.innerHTML = `<div id="carga">${cargaHtml()}</div>` +
+      (ficha.inventario.length ? "" : `<p>Mochila vazia.</p>`) +
+      ficha.inventario.map((it, i) => `<div class="item"><input data-ni="${i}" value="${esc(it.nome)}" maxlength="40" placeholder="Item" aria-label="Nome do item ${i + 1}"><input type="number" data-qi="${i}" value="${it.qtd}" min="1" max="99" aria-label="Quantidade"><span>x</span><input type="number" data-pi="${i}" value="${it.peso}" min="0" max="99.9" step="0.1" aria-label="Peso de cada unidade em kg"><span>kg</span><button data-rm="${i}" aria-label="Remover ${esc(it.nome) || "item"}">x</button></div>`).join("") +
+      `<div class="linha"><button data-add="1"${ficha.inventario.length >= 40 ? " disabled" : ""}>Adicionar item</button></div><p>Peso de cada unidade em kg. O limite vem da Força.</p>`;
+    const atualiza = () => ($("#carga").innerHTML = cargaHtml());
+    c.querySelectorAll("input[data-ni]").forEach((el) => (el.oninput = () => { ficha.inventario[+el.dataset.ni].nome = el.value.slice(0, 40); aviso("Falta salvar."); }));
+    c.querySelectorAll("input[data-qi]").forEach((el) => (el.oninput = () => { ficha.inventario[+el.dataset.qi].qtd = Math.min(99, Math.max(1, parseInt(el.value, 10) || 1)); atualiza(); aviso("Falta salvar."); }));
+    c.querySelectorAll("input[data-pi]").forEach((el) => (el.oninput = () => { ficha.inventario[+el.dataset.pi].peso = Math.min(99.9, Math.max(0, parseFloat(el.value) || 0)); atualiza(); aviso("Falta salvar."); }));
   } else {
     c.innerHTML = `<label for="hist">História</label><textarea id="hist" maxlength="3000" placeholder="De onde você veio? O que te trouxe até aqui?"></textarea><div class="contador" id="ch"></div>
       <label for="pers">Personalidade</label><textarea id="pers" maxlength="1500" placeholder="Como você é? Medos, manias, jeito de falar..."></textarea><div class="contador" id="cp"></div>`;
@@ -486,7 +523,7 @@ function telaFicha() {
       t.oninput = () => { ficha[campo] = t.value; mostra(); aviso("Falta salvar."); };
     }
   }
-  tela.querySelectorAll("button[data-aba],button[data-r],button[data-sortear],button[data-v],button[data-a],button[data-e]").forEach((b) => (b.onclick = async () => {
+  tela.querySelectorAll("button[data-aba],button[data-r],button[data-sortear],button[data-v],button[data-a],button[data-e],button[data-h],button[data-add],button[data-rm]").forEach((b) => (b.onclick = async () => {
     const d = b.dataset;
     if (d.aba) { aba = +d.aba; return telaFicha(); }
     if (d.r) {
@@ -503,6 +540,22 @@ function telaFicha() {
       catch { ficha[d.e] = antes; }
       return telaFicha();
     }
+    if (d.add) {
+      ficha.inventario.push({ nome: "", peso: 1, qtd: 1 });
+      telaFicha();
+      const nomes = document.querySelectorAll("input[data-ni]");
+      return nomes[nomes.length - 1]?.focus();
+    }
+    if (d.rm !== undefined) {
+      ficha.inventario.splice(+d.rm, 1);
+      aviso("Falta salvar.");
+      return telaFicha();
+    }
+    if (d.h) {
+      ficha.altura = Math.min(210, Math.max(140, altura + 5 * +d.h));
+      aviso("Falta salvar.");
+      return telaFicha();
+    }
     if (d.sortear) {
       ficha.visual = OPC.map(([, o]) => Math.floor(Math.random() * (o.length || o)));
     } else if (d.v) {
@@ -517,10 +570,13 @@ function telaFicha() {
     telaFicha();
   }));
   const salvar = $("#salvar");
+  const limpaInv = () => { ficha.inventario = ficha.inventario.filter((i) => i.nome.trim()); };
   if (salvar) salvar.onclick = async () => {
+    limpaInv();
     await api("fichas/" + ficha.id, "PUT", ficha);
     ficha.pontos = Math.max(estado.pontos, soma());
     aviso("Ficha salva."); som("salvar");
+    telaFicha();
   };
   const fin = $("#finalizar");
   if (fin) fin.onclick = async () => {
@@ -528,6 +584,7 @@ function telaFicha() {
       fin.textContent = "Selar? Não há volta";
       return aviso(estado.adm ? "Clique de novo para finalizar." : "Depois de finalizar você não consegue mais mudar a ficha.");
     }
+    limpaInv();
     await api("fichas/" + ficha.id + "/finalizar", "PUT", ficha);
     ficha.pontos = Math.max(estado.pontos, soma());
     ficha.pronta = true;
