@@ -146,6 +146,17 @@ label.ini input{width:60px;padding:4px 6px;margin-left:4px}
 .combate li.vez::marker{content:"▶ ";color:var(--lampada)}
 .combate li.caido{opacity:.5;text-decoration:line-through}
 .combate .est{font-size:14px;opacity:.8}
+/* ---- imagens de inspiração: no quadro do personagem e na galeria ---- */
+#foto{position:relative;z-index:1;align-self:center;max-width:82%;max-height:290px;object-fit:contain;background:#e6dfcc;padding:6px 6px 20px;transform:rotate(-1.5deg);box-shadow:0 10px 24px #000;filter:sepia(.15) contrast(1.03)}
+.seta-cena{position:absolute;top:50%;z-index:3;transform:translateY(-50%);padding:6px 12px;font-size:22px;background:#07080bcc}
+.seta-cena.esq{left:8px}
+.seta-cena.dir{right:8px}
+.cont-cena{position:absolute;top:8px;right:10px;z-index:3;font-size:14px;color:var(--osso);text-shadow:0 1px 0 #000}
+.galeria{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.galeria figure{margin:0;position:relative}
+.galeria img{display:block;width:76px;height:76px;object-fit:cover;border:2px solid #4a4d48;cursor:pointer}
+.galeria img.atual{border-color:var(--lampada);box-shadow:0 0 8px #c9a24b88}
+.galeria button{position:absolute;top:-8px;right:-8px;padding:0 6px;font-size:14px;line-height:1.4}
 /* ================= CENÁRIO (decoração em volta, sem mexer nos controles) ================= */
 /* céu: noite fria com uma lua pálida atrás da névoa */
 body{background:
@@ -512,6 +523,9 @@ const tela = $("#tela");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const aviso = (t) => ($("#msg").textContent = t);
 let token = "", estado = null, ficha = null, aba = 0, subinv = 0;
+// imagens de inspiração: cache por ficha e qual quadro aparece (0 = boneco, 1.. = imagens)
+const imgs = {};
+let quadro = 0, quadroDe = null;
 try { token = sessionStorage.getItem("t") || ""; } catch {}
 
 async function api(caminho, metodo = "GET", corpo) {
@@ -1113,6 +1127,85 @@ function barras(editavel) {
   return medidor("Vida", v, vm, "vida", "dano") + (tipoDe(ficha) === "monstro" ? "" : medidor("Sanidade", sa, sm, "san", "abalo"));
 }
 
+// ---- imagens de inspiração ----
+const MAX_IMAGENS = 8;
+async function carregaImagens(id) {
+  try { imgs[id] = (await api(`fichas/${id}/imagens`)).imagens; } catch { imgs[id] = []; }
+  if (ficha?.id === id) { mostraQuadro(); atualizaGaleria(); }
+}
+function mostraQuadro() {
+  const cv = $("#eu"), foto = $("#foto");
+  if (!cv || !foto || !ficha) return;
+  const lista = imgs[ficha.id] || [], total = 1 + lista.length;
+  quadro = ((quadro % total) + total) % total;
+  cv.hidden = quadro !== 0; foto.hidden = quadro === 0;
+  if (quadro) foto.src = lista[quadro - 1].dados; else foto.removeAttribute("src");
+  tela.querySelectorAll(".seta-cena").forEach((b) => (b.hidden = total < 2));
+  $(".cont-cena").textContent = total > 1 ? (quadro ? `Imagem ${quadro} de ${lista.length}` : "Boneco") : "";
+  tela.querySelectorAll(".galeria img").forEach((im) => im.classList.toggle("atual", +im.dataset.ver === quadro));
+}
+function galeriaHtml(edita) {
+  const lista = imgs[ficha.id];
+  return `<div id="galeria"><h2>Inspiração</h2>
+    <p class="mini">Imagens de como ${tipoDe(ficha) === "pj" && !estado.adm ? "seu personagem" : "o personagem"} é. Aparecem no quadro acima: use as setas para trocar entre o boneco e as imagens.</p>
+    <div class="galeria">${!lista ? `<span class="mini">Carregando...</span>` : lista.length ? lista.map((im, i) => `<figure><img src="${im.dados}" data-ver="${i + 1}" alt="Imagem ${i + 1}" title="Mostrar no quadro">${edita ? `<button class="perigo" data-apaga="${im.id}" aria-label="Apagar imagem ${i + 1}">x</button>` : ""}</figure>`).join("") : `<span class="mini">Nenhuma imagem ainda.</span>`}</div>
+    ${edita ? `<div class="linha"><button id="enviar"${lista && lista.length >= MAX_IMAGENS ? " disabled" : ""}>Enviar imagem</button><input type="file" id="arquivo" accept="image/*" multiple hidden><span class="mini">até ${MAX_IMAGENS} imagens · salvam na hora</span></div>` : ""}</div>`;
+}
+function atualizaGaleria() {
+  const g = $("#galeria");
+  if (!g) return;
+  const edita = !(ficha.pronta && !estado.adm); // ficha finalizada: o jogador só vê
+  g.outerHTML = galeriaHtml(edita);
+  ligaGaleria();
+}
+function ligaGaleria() {
+  tela.querySelectorAll(".galeria img").forEach((im) => (im.onclick = () => { quadro = +im.dataset.ver; mostraQuadro(); }));
+  tela.querySelectorAll("[data-apaga]").forEach((b) => (b.onclick = async () => {
+    if (b.textContent === "x") { b.textContent = "apagar?"; return; }
+    await api(`fichas/${ficha.id}/imagens/${b.dataset.apaga}`, "DELETE");
+    imgs[ficha.id] = imgs[ficha.id].filter((im) => im.id !== +b.dataset.apaga);
+    aviso("Imagem apagada."); mostraQuadro(); atualizaGaleria();
+  }));
+  const enviar = $("#enviar"), arq = $("#arquivo");
+  if (!enviar) return;
+  enviar.onclick = () => arq.click();
+  arq.onchange = async () => {
+    const id = ficha.id, arquivos = [...arq.files];
+    for (const f of arquivos) {
+      if ((imgs[id] || []).length >= MAX_IMAGENS) { aviso(`No máximo ${MAX_IMAGENS} imagens.`); break; }
+      aviso(`Enviando ${f.name}...`);
+      let dados;
+      try { dados = await reduzImagem(f); } catch { aviso(`"${f.name}" não é uma imagem que dá para abrir.`); som("erro"); continue; }
+      try {
+        const r = await api(`fichas/${id}/imagens`, "POST", { dados });
+        imgs[id] = [...(imgs[id] || []), { id: r.id, dados }];
+        if (ficha?.id === id) quadro = imgs[id].length;
+      } catch { break; }
+    }
+    if (ficha?.id === id) { aviso("Imagem salva."); som("salvar"); mostraQuadro(); atualizaGaleria(); }
+  };
+}
+// diminui a imagem no navegador (lado maior 720px, JPEG) para caber no banco
+function reduzImagem(arquivo) {
+  return new Promise((ok, erro) => {
+    if (!arquivo.type.startsWith("image/")) return erro();
+    const url = URL.createObjectURL(arquivo), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 720 / Math.max(im.width, im.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
+      const g = cv.getContext("2d");
+      g.fillStyle = "#000"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      let q = 0.85, d = cv.toDataURL("image/jpeg", q);
+      while (d.length > 500000 && q > 0.3) { q -= 0.15; d = cv.toDataURL("image/jpeg", q); }
+      d.length > 590000 ? erro() : ok(d);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); erro(); };
+    im.src = url;
+  });
+}
+
 function telaFicha() {
   const soma = () => ficha.atributos.reduce((a, b) => a + b);
   const gastos = soma();
@@ -1140,9 +1233,14 @@ function telaFicha() {
   ${estado.adm && pj && ficha.pronta ? `<p class="selo">Ficha finalizada pelo jogador.</p>` : ""}
   <div id="combate">${!estado.adm && ultimaBat ? combateHtml(ultimaBat) : ""}</div>
   <div id="barras">${barras(estado.adm)}</div>
-  <div class="cena"><canvas id="eu"></canvas></div><div id="corpo"></div>
+  <div class="cena"><canvas id="eu"></canvas><img id="foto" alt="Inspiração de ${esc(ficha.nome)}" hidden>
+    <button class="seta-cena esq" data-quadro="-1" aria-label="Imagem anterior" hidden>&lsaquo;</button><button class="seta-cena dir" data-quadro="1" aria-label="Próxima imagem" hidden>&rsaquo;</button><span class="cont-cena"></span></div><div id="corpo"></div>
   <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button>${pj ? `<button id="finalizar">Finalizar ficha</button>` : ""}`}${estado.adm && pj && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
   boneco($("#eu"), ficha.visual, corpo, 8);
+  if (quadroDe !== ficha.id) { quadro = 0; quadroDe = ficha.id; }
+  tela.querySelectorAll("[data-quadro]").forEach((b) => (b.onclick = () => { quadro += +b.dataset.quadro; mostraQuadro(); }));
+  mostraQuadro();
+  if (!imgs[ficha.id]) carregaImagens(ficha.id);
   // sanidade em 30% ou menos: a ficha começa a falhar (efeito visual)
   tela.className = tipo !== "monstro" && maxSan(ficha.atributos) - (ficha.abalo || 0) <= maxSan(ficha.atributos) * 0.3 ? "louco" : "";
   const c = $("#corpo");
@@ -1150,13 +1248,13 @@ function telaFicha() {
   if (travada) {
     c.innerHTML = `<p>Seu destino está selado. Só o mestre pode mudá-lo.</p>` + ATR.map((a, i) => linhaAtr(a, i, false)).join("") +
       `<p>Teste: 4 ou mais passa. 8 ou mais passa com folga. 1 dá problema.</p>
-      <p>Corpo: <b>${CORPOS[corpo]}</b></p>
+      <p>Corpo: <b>${CORPOS[corpo]}</b></p>${(imgs[ficha.id] || []).length ? galeriaHtml(false) : ""}
       <h2>Inventário</h2><div id="carga">${cargaHtml()}</div><div class="texto">${ficha.inventario.length ? ficha.inventario.map((i) => `${i.qtd}x ${esc(i.nome)} (${Math.round(i.peso * i.qtd * 10) / 10} kg)`).join("\n") : "(vazio)"}</div>
       <h2>Ataques</h2>${ficha.ataques.length ? ficha.ataques.map((a, i) => `<div class="linha"><span>${esc(a.nome)} <span class="mini">(crítico: ${esc(critCurto(a))})</span></span><b>${esc(a.dano || "-")}</b><button data-ra="${i}">Rolar</button></div>`).join("") : `<div class="texto">(nenhum)</div>`}
       <h2>História</h2><div class="texto">${esc(ficha.historia || "(em branco)")}</div>
       <h2>Personalidade</h2><div class="texto">${esc(ficha.personalidade || "(em branco)")}</div>`;
   } else if (aba === 0) {
-    c.innerHTML = `<div class="linha"><button data-sortear="1">Sortear aparência</button></div><div class="linha"><span>Corpo</span><button data-h="-1" aria-label="Corpo: anterior">&lt;</button><b>${CORPOS[corpo]}</b><button data-h="1" aria-label="Corpo: próximo">&gt;</button></div>` + OPC.map(([nome, o, cores], i) => {
+    c.innerHTML = galeriaHtml(true) + `<h2>Boneco</h2><div class="linha"><button data-sortear="1">Sortear aparência</button></div><div class="linha"><span>Corpo</span><button data-h="-1" aria-label="Corpo: anterior">&lt;</button><b>${CORPOS[corpo]}</b><button data-h="1" aria-label="Corpo: próximo">&gt;</button></div>` + OPC.map(([nome, o, cores], i) => {
       const v = ficha.visual[i];
       const rotulo = cores ? `<span class="amostra" style="background:${cores[v]}"></span> ${v + 1}` : (o[v] ?? v + 1);
       return `<div class="linha"><span>${nome}</span><button data-v="${i}" data-d="-1" aria-label="${nome}: anterior">&lt;</button><b>${rotulo}</b><button data-v="${i}" data-d="1" aria-label="${nome}: próximo">&gt;</button></div>`;
@@ -1271,6 +1369,7 @@ function telaFicha() {
     aviso("Falta salvar.");
     telaFicha();
   }));
+  ligaGaleria();
   const salvar = $("#salvar");
   const limpaInv = () => { ficha.inventario = ficha.inventario.filter((i) => i.nome.trim()); ficha.ataques = ficha.ataques.filter((a) => a.nome.trim()); };
   if (salvar) salvar.onclick = async () => {
