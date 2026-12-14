@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Natal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='0' width='2' height='2' fill='%23c9a24b'/%3E%3Crect x='3' y='3' width='10' height='2' fill='%239b1c26'/%3E%3Crect x='2' y='5' width='12' height='7' fill='%239b1c26'/%3E%3Crect x='3' y='12' width='10' height='2' fill='%239b1c26'/%3E%3Crect x='4' y='6' width='2' height='2' fill='%23e05a5a'/%3E%3Crect x='9' y='5' width='1' height='4' fill='%23000'/%3E%3Crect x='8' y='9' width='1' height='3' fill='%23000'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 :root{--noite:#07080b;--painel:#12141a;--neve:#c9cdc4;--lampada:#c9a24b;--azevinho:#9b1c26;--sangue:#7a0f18;--osso:#e6dfcc}
@@ -145,10 +146,80 @@ label.ini input{width:60px;padding:4px 6px;margin-left:4px}
 .combate li.vez::marker{content:"▶ ";color:var(--lampada)}
 .combate li.caido{opacity:.5;text-decoration:line-through}
 .combate .est{font-size:14px;opacity:.8}
+/* ================= CENÁRIO (decoração em volta, sem mexer nos controles) ================= */
+/* céu: noite fria com uma lua pálida atrás da névoa */
+body{background:
+  radial-gradient(circle at 84% 9%,#e9e4d2 0 26px,#e9e4d244 28px,#e9e4d214 60px,transparent 120px) fixed,
+  radial-gradient(ellipse 70% 40% at 50% 0,#1c1612 0,transparent 70%) fixed,
+  linear-gradient(#0a0c12,#07080b 55%,#050506) fixed}
+::selection{background:var(--sangue);color:var(--osso)}
+html{scrollbar-color:#3a1014 #07080b}
+main{padding-top:58px;padding-bottom:150px}
+/* neve caindo (canvas no fundo) */
+#neve{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;image-rendering:auto;filter:none}
+/* pisca-pisca no topo da tela */
+#luzes{position:fixed;top:0;left:0;width:100%;height:48px;pointer-events:none;z-index:3;overflow:visible}
+#luzes .fio{fill:none;stroke:#11140f;stroke-width:2}
+#luzes .lamp{animation:pisca 2.4s steps(1,end) infinite}
+#luzes .lamp.b{animation-duration:3.1s}
+#luzes .lamp.c{animation-duration:1.7s}
+#luzes .queimada{fill:#1d1d1f;filter:none;animation:queimada 9s steps(1,end) infinite}
+@keyframes pisca{0%{opacity:1}50%{opacity:.35}}
+@keyframes queimada{0%,93%,100%{fill:#1d1d1f;filter:none}94%{fill:#ff2a2a;filter:drop-shadow(0 0 6px #ff2a2a)}95%{fill:#1d1d1f;filter:none}97%{fill:#ff2a2a;filter:drop-shadow(0 0 8px #ff2a2a)}}
+/* floresta escura e chão de neve lá embaixo (com alguém olhando) */
+#chao{position:fixed;left:0;right:0;bottom:0;height:150px;pointer-events:none;z-index:0}
+#chao svg{width:100%;height:100%;display:block}
+#chao .olhos{animation:olhar 17s steps(1,end) infinite}
+@keyframes olhar{0%,61%{opacity:0}62%,74%{opacity:1}75%{opacity:0}76%,79%{opacity:1}80%,100%{opacity:0}}
+#chao .janela{animation:vela 3.1s steps(1,end) infinite}
+/* títulos: sangue escorrendo */
+h1{display:table;position:relative;padding-bottom:6px}
+h1::after{content:"";position:absolute;left:4%;right:4%;top:72%;height:26px;pointer-events:none;z-index:-1;opacity:.85;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='26' shape-rendering='crispEdges'><g fill='%237a0f18'><rect x='0' y='0' width='90' height='3'/><rect x='6' y='3' width='3' height='9'/><rect x='7' y='12' width='2' height='3'/><rect x='19' y='3' width='2' height='4'/><rect x='31' y='3' width='4' height='16'/><rect x='32' y='19' width='2' height='3'/><rect x='32' y='24' width='2' height='2'/><rect x='48' y='3' width='2' height='6'/><rect x='60' y='3' width='3' height='11'/><rect x='61' y='14' width='2' height='2'/><rect x='75' y='3' width='2' height='3'/><rect x='83' y='3' width='3' height='7'/></g><g fill='%23b3262f'><rect x='31' y='3' width='1' height='10'/><rect x='60' y='3' width='1' height='6'/></g></svg>") repeat-x}
+/* enfeite antes dos subtítulos: bola de Natal rachada */
+h2::before{content:"";display:inline-block;width:12px;height:16px;margin-right:8px;vertical-align:-1px;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='16' shape-rendering='crispEdges'><rect x='5' y='0' width='2' height='2' fill='%23c9a24b'/><rect x='4' y='2' width='4' height='2' fill='%23c9a24b'/><rect x='2' y='4' width='8' height='2' fill='%239b1c26'/><rect x='1' y='6' width='10' height='6' fill='%239b1c26'/><rect x='2' y='12' width='8' height='2' fill='%239b1c26'/><rect x='4' y='14' width='4' height='1' fill='%239b1c26'/><rect x='3' y='6' width='2' height='2' fill='%23e05a5a'/><rect x='7' y='5' width='1' height='3' fill='%2307080b'/><rect x='6' y='8' width='1' height='3' fill='%2307080b'/><rect x='7' y='11' width='1' height='2' fill='%2307080b'/></svg>") no-repeat}
+.palco h2::before,.combate h2::before{display:none}
+/* painéis: gelo pendurado na borda de cima */
+.cartao,.lutador,.palco,.combate,.caixa,.registro,.texto{position:relative}
+.cartao::before,.lutador::before,.palco::before,.combate::before,.caixa::before{content:"";position:absolute;left:0;right:0;top:-1px;height:12px;pointer-events:none;opacity:.55;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='12' shape-rendering='crispEdges'><g fill='%23cfe3ee'><rect x='0' y='0' width='46' height='2'/><rect x='3' y='2' width='3' height='4'/><rect x='4' y='6' width='1' height='3'/><rect x='12' y='2' width='2' height='2'/><rect x='19' y='2' width='4' height='6'/><rect x='20' y='8' width='2' height='3'/><rect x='30' y='2' width='2' height='3'/><rect x='38' y='2' width='3' height='5'/><rect x='39' y='7' width='1' height='2'/></g></svg>") repeat-x}
+.cartao,.lutador,.caixa{background-image:radial-gradient(ellipse 120px 50px at 0 0,#cfe3ee0d,transparent),radial-gradient(ellipse 160px 60px at 100% 0,#cfe3ee0a,transparent)}
+.cartao{border-color:#262a2b;box-shadow:0 8px 20px #00000066}
+/* raminho de azevinho no canto dos quadros importantes */
+.palco::after,.combate::after{content:"";position:absolute;right:-6px;top:-10px;width:34px;height:26px;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='26' shape-rendering='crispEdges'><g fill='%231f4a2c'><rect x='2' y='8' width='12' height='4'/><rect x='4' y='6' width='8' height='2'/><rect x='4' y='12' width='8' height='2'/><rect x='18' y='4' width='4' height='12'/><rect x='16' y='6' width='2' height='8'/><rect x='22' y='6' width='2' height='8'/></g><g fill='%232f6b3f'><rect x='4' y='8' width='4' height='2'/><rect x='18' y='6' width='2' height='4'/></g><rect x='12' y='14' width='4' height='4' fill='%23b3262f'/><rect x='16' y='17' width='4' height='4' fill='%239b1c26'/><rect x='13' y='18' width='4' height='4' fill='%237a0f18'/><rect x='13' y='14' width='1' height='1' fill='%23ff8a8a'/></svg>") no-repeat}
+.texto,.registro{background-image:linear-gradient(#0c0d10f0,#0c0d10f0),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect width='1' height='1' fill='%23ffffff'/></svg>")}
+/* aviso no rodapé: um bilhete escrito à luz de vela */
+#msg{z-index:4;background:transparent}
+#msg:not(:empty){border-top:1px solid #2a1d18;padding:6px 0 6px 26px;background:linear-gradient(90deg,#0b0a09,var(--noite))}
+@media (max-width:600px){body{background:
+  radial-gradient(circle at 12% 9%,#e9e4d2 0 16px,#e9e4d244 18px,#e9e4d214 40px,transparent 80px) fixed,
+  radial-gradient(ellipse 70% 40% at 50% 0,#1c1612 0,transparent 70%) fixed,
+  linear-gradient(#0a0c12,#07080b 55%,#050506) fixed}}
+#msg:not(:empty)::before{content:"";position:absolute;left:4px;top:7px;width:12px;height:18px;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='18' shape-rendering='crispEdges'><rect x='5' y='0' width='2' height='2' fill='%23ffe27a'/><rect x='4' y='2' width='4' height='3' fill='%23ffb347'/><rect x='5' y='3' width='2' height='2' fill='%23fff3b0'/><rect x='5' y='5' width='2' height='1' fill='%232a1d18'/><rect x='3' y='6' width='6' height='10' fill='%23e6dfcc'/><rect x='7' y='6' width='2' height='10' fill='%23b9b19c'/><rect x='3' y='8' width='1' height='3' fill='%23ffffff'/><rect x='1' y='16' width='10' height='2' fill='%23c9a24b'/></svg>") no-repeat;animation:vela 3.1s steps(1,end) infinite}
+/* tela de entrada */
+.entrada{text-align:center;padding-top:10px}
+.entrada h1{margin:4px auto 18px;font-size:clamp(46px,13vw,76px);letter-spacing:.14em}
+.entrada .sobre{margin:0;color:#8a8f88;letter-spacing:.3em;text-transform:uppercase;font-size:13px}
+.entrada .presente{width:180px;height:162px;margin:6px auto 0;filter:drop-shadow(0 10px 14px #000)}
+.entrada .presente .olhos{animation:pisca-olho 5.5s steps(1,end) infinite;filter:drop-shadow(0 0 2px #ff2a2a)}
+.entrada .presente .tampa{animation:tampa 7s steps(1,end) infinite;transform-origin:6px 12px}
+@keyframes pisca-olho{0%,46%,49%,100%{opacity:1}47%,48%{opacity:0}}
+@keyframes tampa{0%,88%,100%{transform:rotate(-9deg)}89%{transform:rotate(-13deg) translateY(-1px)}91%{transform:rotate(-7deg)}}
+.entrada .sussurro{font-family:"Special Elite","Pixelify Sans",monospace;font-size:20px;color:var(--osso);margin:18px 0 6px}
+.entrada form{justify-content:center}
+.entrada .rodape{margin-top:26px;color:#6d716b;font-size:14px;font-style:italic;letter-spacing:.06em}
+.sobre-mestre{margin:0;color:#8a8f88;letter-spacing:.3em;text-transform:uppercase;font-size:12px}
+@media (prefers-reduced-motion:reduce){#luzes .lamp,#luzes .queimada,#chao .olhos,#chao .janela,#msg::before,.entrada .presente .olhos,.entrada .presente .tampa{animation:none!important}}
 @media (prefers-reduced-motion:reduce){body::after,h1,.louco h1,.cena::before,.cena::after,#eu,.louco #eu,.louco .barra.san,.combate.minha{animation:none!important}}
 </style>
 </head>
 <body>
+<canvas id="neve" aria-hidden="true"></canvas>
+<svg id="luzes" aria-hidden="true"></svg>
+<div id="chao" aria-hidden="true"></div>
 <button id="mudo" type="button" aria-pressed="false"></button>
 <main>
 <div id="tela"></div>
@@ -309,6 +380,115 @@ document.addEventListener("click", (e) => {
   else if (d.a) som(+d.d > 0 ? "sobe" : "desce");
   else som("clique");
 }, true);
+// ================= CENÁRIO: neve, pisca-pisca e a floresta (só enfeite) =================
+const CALMO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// presente da tela de entrada: a tampa está meio aberta e tem alguém lá dentro
+const PRESENTE = `<svg class="presente" viewBox="0 0 40 36" shape-rendering="crispEdges" aria-hidden="true">
+  <rect x="3" y="34" width="34" height="2" fill="#000" opacity=".6"/>
+  <rect x="6" y="16" width="28" height="18" fill="#5e0d14"/><rect x="29" y="16" width="5" height="18" fill="#46090f"/>
+  <rect x="6" y="16" width="28" height="2" fill="#2a0508"/>
+  <rect x="18" y="16" width="4" height="18" fill="#c9a24b"/><rect x="18" y="16" width="1" height="18" fill="#e8c770"/><rect x="21" y="16" width="1" height="18" fill="#9c7a30"/>
+  <rect x="9" y="24" width="2" height="2" fill="#7a0f18"/><rect x="26" y="20" width="2" height="2" fill="#7a0f18"/><rect x="12" y="29" width="2" height="2" fill="#7a0f18"/>
+  <rect x="7" y="12" width="26" height="5" fill="#020203"/>
+  <g class="olhos"><rect x="11" y="14" width="2" height="1" fill="#ff2a2a"/><rect x="15" y="14" width="2" height="1" fill="#ff2a2a"/><rect x="25" y="13" width="1" height="1" fill="#ff2a2a"/><rect x="28" y="13" width="1" height="1" fill="#ff2a2a"/></g>
+  <rect x="7" y="16" width="2" height="1" fill="#e6dfcc"/><rect x="10" y="16" width="1" height="2" fill="#e6dfcc"/>
+  <g class="tampa" transform="rotate(-9 6 12)">
+    <rect x="4" y="8" width="32" height="5" fill="#7a0f18"/><rect x="4" y="12" width="32" height="1" fill="#4a0910"/>
+    <rect x="18" y="8" width="4" height="5" fill="#c9a24b"/>
+    <rect x="13" y="4" width="5" height="4" fill="#c9a24b"/><rect x="22" y="4" width="5" height="4" fill="#c9a24b"/><rect x="18" y="6" width="4" height="2" fill="#e8c770"/>
+    <rect x="14" y="5" width="2" height="2" fill="#9c7a30"/><rect x="24" y="5" width="2" height="2" fill="#9c7a30"/>
+  </g>
+  <rect x="33" y="22" width="1" height="4" fill="#c9a24b"/><rect x="34" y="25" width="5" height="4" fill="#e6dfcc"/><rect x="35" y="26" width="3" height="1" fill="#7a0f18"/>
+</svg>`;
+
+// neve: flocos caindo devagar, balançando
+(() => {
+  const cv = document.querySelector("#neve"), g = cv.getContext("2d");
+  let W = 0, H = 0, flocos = [];
+  const novo = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: 0.6 + Math.random() * Math.random() * 2.4, v: 0.25 + Math.random() * 0.7, f: Math.random() * 6.28, a: 0.25 + Math.random() * 0.55 });
+  const medir = () => {
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.min(160, Math.round((W * H) / 9000));
+    while (flocos.length < n) flocos.push(novo());
+    flocos.length = n;
+  };
+  const desenha = () => {
+    g.clearRect(0, 0, W, H);
+    for (const p of flocos) { g.globalAlpha = p.a; g.fillStyle = "#e8eef0"; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); }
+  };
+  const passo = () => {
+    for (const p of flocos) {
+      p.f += 0.01; p.y += p.v * (0.6 + p.r * 0.35); p.x += Math.sin(p.f) * 0.35;
+      if (p.y > H + 4) Object.assign(p, novo(-4));
+      if (p.x < -4) p.x = W + 4; else if (p.x > W + 4) p.x = -4;
+    }
+    desenha();
+    requestAnimationFrame(passo);
+  };
+  addEventListener("resize", () => { medir(); if (CALMO) desenha(); });
+  medir();
+  CALMO ? desenha() : requestAnimationFrame(passo);
+})();
+
+// pisca-pisca no topo: fio caído entre ganchos, lâmpadas coloridas, algumas queimadas
+(() => {
+  const svg = document.querySelector("#luzes");
+  const CORES = ["#ff3b3b", "#3bd16b", "#ffd34d", "#4da3ff", "#ff8a3b"];
+  const monta = () => {
+    const W = innerWidth, seg = W < 500 ? 110 : 150, n = Math.ceil(W / seg) + 1, fundo = 30;
+    let d = "M0 4", bulbos = "", k = 0;
+    for (let i = 0; i < n; i++) {
+      const x0 = i * seg, x1 = x0 + seg, cx = x0 + seg / 2;
+      d += ` Q${cx} ${fundo} ${x1} 4`;
+      for (const t of [0.2, 0.4, 0.6, 0.8]) {
+        const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) ** 2 * 4 + 2 * (1 - t) * t * fundo + t * t * 4;
+        const cor = CORES[k % CORES.length], queimada = k % 7 === 5, cls = ["a", "b", "c"][k % 3];
+        bulbos += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((t - 0.5) * 30).toFixed(0)})"><rect x="-2" y="0" width="4" height="4" fill="#2b2f2a"/>` +
+          (queimada ? `<ellipse class="queimada" cx="0" cy="10" rx="4" ry="6" style="animation-delay:-${(k * 1.3) % 9}s"/>`
+                    : `<ellipse class="lamp ${cls}" cx="0" cy="10" rx="4" ry="6" fill="${cor}" style="filter:drop-shadow(0 0 5px ${cor});animation-delay:-${(k * 0.37) % 3}s"/><rect x="-2" y="6" width="1" height="3" fill="#fff" opacity=".6"/>`) + `</g>`;
+        k++;
+      }
+    }
+    svg.innerHTML = `<path class="fio" d="${d}"/>${bulbos}`;
+  };
+  addEventListener("resize", monta);
+  monta();
+})();
+
+// floresta lá embaixo: pinheiros, uma casa com a janela acesa e um vulto com chifres que às vezes abre os olhos
+(() => {
+  let semente = 7;
+  const acaso = () => ((semente = (semente * 9301 + 49297) % 233280) / 233280);
+  const pinheiro = (x, base, h, cor) => {
+    const w = h * 0.42, partes = [];
+    for (let i = 0; i < 4; i++) {
+      const y = base - h + (i * h) / 4.6, larg = w * (0.35 + i * 0.22);
+      partes.push(`${x - larg},${y + h / 3.2} ${x},${y} ${x + larg},${y + h / 3.2}`);
+    }
+    return partes.map((p) => `<polygon points="${p}" fill="${cor}"/>`).join("") + `<rect x="${x - 2}" y="${base - h * 0.08}" width="4" height="${h * 0.1}" fill="${cor}"/>`;
+  };
+  let longe = "", perto = "";
+  for (let x = 0; x < 1600; x += 22 + acaso() * 30) longe += pinheiro(x, 118, 40 + acaso() * 40, "#0d1016");
+  for (let x = -10; x < 1610; x += 40 + acaso() * 70) { if (x > 560 && x < 720) continue; perto += pinheiro(x, 140, 55 + acaso() * 55, "#040507"); }
+  document.querySelector("#chao").innerHTML = `<svg viewBox="0 0 1600 150" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
+    <defs><linearGradient id="nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1f24"/><stop offset="1" stop-color="#0a0b0e"/></linearGradient></defs>
+    ${longe}
+    <g transform="translate(980 92)"><polygon points="0,14 18,0 36,14" fill="#0b0d12"/><rect x="3" y="14" width="30" height="20" fill="#0b0d12"/><rect x="25" y="2" width="5" height="8" fill="#0b0d12"/>
+      <rect class="janela" x="8" y="19" width="6" height="6" fill="#ffb347" style="filter:drop-shadow(0 0 4px #ffb347)"/><rect x="10" y="19" width="1" height="6" fill="#0b0d12"/><rect x="8" y="21" width="6" height="1" fill="#0b0d12"/></g>
+    <path d="M0 132 Q200 118 420 128 T860 124 T1260 130 T1600 122 V150 H0Z" fill="url(#nv)"/>
+    <path d="M0 132 Q200 118 420 128 T860 124 T1260 130 T1600 122" fill="none" stroke="#9aa3a8" stroke-opacity=".25" stroke-width="1.5"/>
+    ${perto}
+    <g transform="translate(628 62)" fill="#020203">
+      <rect x="9" y="12" width="8" height="10"/><rect x="7" y="22" width="12" height="34"/><rect x="4" y="26" width="3" height="26"/><rect x="19" y="26" width="3" height="26"/>
+      <rect x="2" y="52" width="2" height="6"/><rect x="22" y="52" width="2" height="6"/><rect x="8" y="56" width="4" height="12"/><rect x="14" y="56" width="4" height="12"/>
+      <rect x="8" y="6" width="2" height="6"/><rect x="4" y="2" width="2" height="6"/><rect x="5" y="6" width="4" height="2"/><rect x="2" y="0" width="2" height="4"/><rect x="7" y="0" width="2" height="3"/>
+      <rect x="16" y="6" width="2" height="6"/><rect x="20" y="2" width="2" height="6"/><rect x="17" y="6" width="4" height="2"/><rect x="22" y="0" width="2" height="4"/><rect x="17" y="0" width="2" height="3"/>
+      <g class="olhos"><rect x="10" y="15" width="2" height="1" fill="#ff2a2a" style="filter:drop-shadow(0 0 3px #ff2a2a)"/><rect x="14" y="15" width="2" height="1" fill="#ff2a2a" style="filter:drop-shadow(0 0 3px #ff2a2a)"/></g>
+    </g>
+  </svg>`;
+})();
+
 const $ = (s) => document.querySelector(s);
 const tela = $("#tela");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -528,7 +708,9 @@ function sair() {
 
 function telaSenha() {
   tela.className = "";
-  tela.innerHTML = `<h1>Natal</h1><p>Sussurre a senha para entrar...</p><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>`;
+  tela.innerHTML = `<div class="entrada"><p class="sobre">uma noite feliz... talvez</p><h1>Natal</h1>${PRESENTE}
+    <p class="sussurro">Sussurre a senha para entrar...</p><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form>
+    <p class="rodape">Não abra os presentes antes da meia-noite.</p></div>`;
   $("form").onsubmit = async (e) => {
     e.preventDefault(); aviso("");
     token = (await api("entrar", "POST", { senha: $("#s").value })).token;
@@ -584,7 +766,7 @@ function telaAdmin() {
   ficha = null; tela.className = "";
   document.body.classList.add("largo");
   const vivos = bat.lista.length;
-  tela.innerHTML = `<h1>Mestre</h1>
+  tela.innerHTML = `<p class="sobre-mestre">o livro de quem conta a história</p><h1>Mestre</h1>
   <div class="linha abas">${ABAS_M.map((n, i) => `<button data-m="${i}" aria-pressed="${abaM === i}">${n}${i === 3 && vivos ? ` (${vivos})` : ""}</button>`).join("")}</div>
   <div id="painel"></div>
   <div class="linha"><button id="sair">Sair</button></div>`;
