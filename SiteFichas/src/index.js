@@ -36,6 +36,8 @@ const ATAQUES_PADRAO = [{ nome: "Soco", dano: "1d4", crit: "dado", cv: 1 }];
 // tipos de ficha: pj (jogador, entra com senha), npc e monstro (só o mestre vê)
 const TIPOS = ["pj", "npc", "monstro"];
 const EXTRA_MIN = -20, EXTRA_MAX = 500;
+// imagens de inspiração de cada ficha (o navegador já reduz antes de enviar)
+const MAX_IMAGENS = 8, MAX_TAM_IMAGEM = 600000;
 // corpo: 0 baixo, 1 médio, 2 alto (fichas antigas guardavam a altura em cm: converte)
 const corpoDe = (f) => (Number.isInteger(f.corpo) && f.corpo >= 0 && f.corpo <= 2 ? f.corpo : (f.altura || 170) < 160 ? 0 : (f.altura || 170) > 180 ? 2 : 1);
 
@@ -56,6 +58,7 @@ export class Sala extends DurableObject {
     }
     this.q("CREATE TABLE IF NOT EXISTS segredo (v TEXT)");
     this.q("CREATE TABLE IF NOT EXISTS mestre (k TEXT PRIMARY KEY, v TEXT)"); // batalha e anotações do mestre
+    this.q("CREATE TABLE IF NOT EXISTS imagens (id INTEGER PRIMARY KEY AUTOINCREMENT, ficha INTEGER, dados TEXT)");
     this.q("CREATE TABLE IF NOT EXISTS erros (ip TEXT, t INTEGER)");
     if (!this.q("SELECT v FROM segredo").length) this.q("INSERT INTO segredo VALUES (?)", hex(crypto.getRandomValues(new Uint8Array(32))));
   }
@@ -118,7 +121,7 @@ export class Sala extends DurableObject {
   }
 
   async fetch(req) {
-    const [, , rota, alvo, sub] = new URL(req.url).pathname.split("/");
+    const [, , rota, alvo, sub, sub2] = new URL(req.url).pathname.split("/");
     const m = req.method;
     const corpo = m === "POST" || m === "PUT" ? (await req.json().catch(() => null)) || {} : {};
 
@@ -167,6 +170,27 @@ export class Sala extends DurableObject {
     }
     if (rota !== "fichas") return json({ erro: "Não encontrado." }, 404);
 
+    // imagens de inspiração: /api/fichas/:id/imagens (GET lista, POST envia) e /api/fichas/:id/imagens/:img (DELETE)
+    if (sub === "imagens") {
+      const fid = Number(alvo);
+      if (!adm && fid !== Number(eu)) return json({ erro: "Sem permissão." }, 403);
+      const f = this.q("SELECT pronta FROM fichas WHERE id = ?", fid)[0];
+      if (!f) return json({ erro: "Ficha não encontrada." }, 404);
+      if (m === "GET") return json({ imagens: this.q("SELECT id, dados FROM imagens WHERE ficha = ? ORDER BY id", fid) });
+      if (!adm && f.pronta) return json({ erro: "Ficha finalizada. Só o mestre pode reabrir." }, 403);
+      if (m === "POST") {
+        const d = String(corpo.dados ?? "");
+        if (d.length > MAX_TAM_IMAGEM || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) return json({ erro: "Imagem inválida ou grande demais." }, 400);
+        if (this.q("SELECT COUNT(*) AS n FROM imagens WHERE ficha = ?", fid)[0].n >= MAX_IMAGENS) return json({ erro: `No máximo ${MAX_IMAGENS} imagens por ficha.` }, 400);
+        this.q("INSERT INTO imagens (ficha, dados) VALUES (?, ?)", fid, d);
+        return json({ ok: true, id: this.q("SELECT last_insert_rowid() AS id")[0].id });
+      }
+      if (m === "DELETE") {
+        this.q("DELETE FROM imagens WHERE id = ? AND ficha = ?", Number(sub2), fid);
+        return json({ ok: true });
+      }
+      return json({ erro: "Não encontrado." }, 404);
+    }
     if (m === "GET") {
       const f = adm ? this.q("SELECT * FROM fichas ORDER BY id") : this.q("SELECT * FROM fichas WHERE id = ?", Number(eu));
       if (!adm && !f.length) return json({ erro: "Essa ficha foi apagada." }, 401);
@@ -180,6 +204,8 @@ export class Sala extends DurableObject {
         if (!o || !o.tipo || o.tipo === "pj") return json({ erro: "Só dá para duplicar NPC ou monstro." }, 400);
         this.q("INSERT INTO fichas (nome, senha, visual, atributos, historia, personalidade, inventario, corpo, ataques, tipo, extra) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
           nome || limpo(o.nome + " (cópia)", 30), o.visual, o.atributos, o.historia, o.personalidade, o.inventario, o.corpo, o.ataques, o.tipo, o.extra || 0);
+        const novo = this.q("SELECT last_insert_rowid() AS id")[0].id;
+        this.q("INSERT INTO imagens (ficha, dados) SELECT ?, dados FROM imagens WHERE ficha = ? ORDER BY id", novo, o.id);
         return json({ ok: true });
       }
       const tipo = TIPOS.includes(corpo.tipo) ? corpo.tipo : "pj";
@@ -235,6 +261,7 @@ export class Sala extends DurableObject {
     }
     if (m === "DELETE" && adm) {
       this.q("DELETE FROM fichas WHERE id = ?", id);
+      this.q("DELETE FROM imagens WHERE ficha = ?", id);
       return json({ ok: true });
     }
     return json({ erro: "Não encontrado." }, 404);

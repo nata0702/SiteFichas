@@ -18,6 +18,12 @@ Força, Agilidade, Vigor, Carisma e Coragem (todos começam em d6).
 ## Abas da ficha
 Aparência (inclui o corpo: baixo, médio ou alto; o boneco fica com as pernas mais curtas ou mais longas), Atributos, Inventário (sub-abas Itens e Ataques) e História (história e personalidade).
 
+## Imagens de inspiração
+Na aba Aparência, "Enviar imagem" guarda até 8 imagens de como o personagem é (o navegador diminui a imagem antes de enviar, para caber no banco).
+Elas aparecem no quadro do personagem: as setas ‹ › alternam entre o boneco e as imagens. Clicar numa miniatura também mostra ela no quadro.
+Salvam na hora (não precisa "Salvar ficha"). Ficha finalizada: o jogador só vê; o mestre continua podendo enviar e apagar.
+Vale para jogadores, NPCs e monstros. Duplicar um NPC/monstro copia as imagens. Para mudar o limite: `MAX_IMAGENS` em src/index.js e public/index.html.
+
 ## Ataques
 No Inventário, sub-aba Ataques. Todo personagem começa com o Soco (1d4). Dá pra criar, editar e remover ataques (nome + dano, ex.: 1d4, 1d6+2) e rolar o dano.
 
