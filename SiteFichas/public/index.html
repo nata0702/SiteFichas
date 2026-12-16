@@ -28,19 +28,22 @@ button:hover,button[aria-pressed=true]{background:var(--sangue);border-color:var
 .linha>span{flex:1;min-width:110px}
 .linha>b{min-width:120px;text-align:center;color:var(--osso)}
 .amostra{display:inline-block;width:18px;height:18px;border:2px solid var(--neve);vertical-align:middle}
-.cena{position:relative;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;height:330px;border-bottom:14px solid #1d120d;border-top:2px solid #1d120d;
-  background:
-    radial-gradient(ellipse at 50% 100%,#000000aa,transparent 60%),
-    radial-gradient(ellipse at 50% 15%,#c9a24b30,transparent 65%),
-    linear-gradient(#0c0d10,#15110f)}
-/* luz de vela falhando */
-.cena::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 20%,#ffb34733,transparent 60%);animation:vela 3.1s steps(1,end) infinite}
+/* quadro do personagem: sem caixa em volta, só a sombra no chão */
+.cena{position:relative;display:flex;justify-content:center;align-items:flex-end;height:400px;padding-bottom:14px}
+.cena::after{content:"";position:absolute;left:50%;bottom:4px;width:170px;height:22px;transform:translateX(-50%);z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,#000000e0 0,#00000080 45%,transparent 72%)}
 @keyframes vela{0%{opacity:1}12%{opacity:.55}18%{opacity:.9}40%{opacity:.7}47%{opacity:1}71%{opacity:.4}76%{opacity:.85}}
-/* névoa que anda devagar */
-.cena::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.5;
-  background:radial-gradient(ellipse 60% 30% at 20% 85%,#9aa8a04d,transparent),radial-gradient(ellipse 50% 25% at 80% 90%,#9aa8a040,transparent);
-  background-size:200% 100%;animation:nevoa 24s linear infinite alternate}
-@keyframes nevoa{to{background-position:100% 0}}
+/* ficha em duas colunas: personagem fixo do lado enquanto mexe nas coisas */
+body.ficha-larga main{max-width:1040px}
+.ficha-grade{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:32px;align-items:start}
+.ficha-grade .lado{position:sticky;top:58px}
+.ficha-grade .principal{min-width:0}
+@media (max-width:819px){
+  .ficha-grade{display:block}
+  .ficha-grade .lado{position:sticky;top:0;z-index:5;margin:0 -20px 8px;padding:30px 20px 0;background:linear-gradient(#030406 90%,#03040600)}
+  .ficha-grade .cena{height:170px;padding-bottom:10px}
+  .ficha-grade .cena::after{width:110px;height:14px}
+  #foto{max-height:150px!important}
+}
 canvas{image-rendering:pixelated;width:160px;height:240px;position:relative;z-index:1;filter:saturate(.8) contrast(1.05)}
 #eu{animation:respira 3.2s steps(1,end) infinite}
 @keyframes respira{0%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -85,7 +88,7 @@ h2{color:var(--lampada);font-size:20px;margin:18px 0 4px;font-family:"Special El
 @keyframes glitch{0%,88%,100%{transform:none;text-shadow:0 0 12px #9b1c2688,2px 2px 0 var(--sangue)}89%{transform:translate(-3px,1px);text-shadow:3px 0 #ff0033,-3px 0 #00e5ff}91%{transform:translate(4px,-1px);text-shadow:-3px 0 #ff0033,3px 0 #00e5ff}93%{transform:none}}
 .louco #eu{animation:respira 3.2s steps(1,end) infinite,tremor 3.7s steps(1,end) infinite}
 @keyframes tremor{0%,90%,100%{filter:saturate(.8) contrast(1.05)}91%{transform:translateX(-5px);filter:hue-rotate(160deg) saturate(2) contrast(1.4)}93%{transform:translateX(6px) scaleX(-1);filter:invert(.9)}95%{filter:saturate(.8) contrast(1.05)}}
-.louco .cena{background:radial-gradient(ellipse at 50% 100%,#000000aa,transparent 60%),radial-gradient(ellipse at 50% 15%,#9b1c2640,transparent 65%),linear-gradient(#0c0d10,#1a0c0e)}
+.louco .cena::after{background:radial-gradient(ellipse at center,#9b1c26aa 0,#5a0a1066 45%,transparent 72%)}
 /* ---- painel do mestre ---- */
 body.largo main{max-width:860px}
 select{font:inherit;padding:8px 12px;border:2px solid #4a4d48;background:var(--painel);color:var(--neve);border-radius:0;max-width:100%}
@@ -147,7 +150,7 @@ label.ini input{width:60px;padding:4px 6px;margin-left:4px}
 .combate li.caido{opacity:.5;text-decoration:line-through}
 .combate .est{font-size:14px;opacity:.8}
 /* ---- imagens de inspiração: no quadro do personagem e na galeria ---- */
-#foto{position:relative;z-index:1;align-self:center;max-width:82%;max-height:290px;object-fit:contain;background:#e6dfcc;padding:6px 6px 20px;transform:rotate(-1.5deg);box-shadow:0 10px 24px #000;filter:sepia(.15) contrast(1.03)}
+#foto{position:relative;z-index:1;align-self:center;max-width:86%;max-height:340px;object-fit:contain;background:#e6dfcc;padding:6px 6px 20px;transform:rotate(-1.5deg);box-shadow:0 10px 24px #000;filter:sepia(.15) contrast(1.03)}
 .seta-cena{position:absolute;top:50%;z-index:3;transform:translateY(-50%);padding:6px 12px;font-size:22px;background:#07080bcc}
 .seta-cena.esq{left:8px}
 .seta-cena.dir{right:8px}
@@ -159,15 +162,13 @@ label.ini input{width:60px;padding:4px 6px;margin-left:4px}
 .galeria button{position:absolute;top:-8px;right:-8px;padding:0 6px;font-size:14px;line-height:1.4}
 /* ================= CENÁRIO (decoração em volta, sem mexer nos controles) ================= */
 /* céu: noite fria com uma lua pálida atrás da névoa */
-body{background:
-  radial-gradient(circle at 84% 9%,#e9e4d2 0 26px,#e9e4d244 28px,#e9e4d214 60px,transparent 120px) fixed,
-  radial-gradient(ellipse 70% 40% at 50% 0,#1c1612 0,transparent 70%) fixed,
-  linear-gradient(#0a0c12,#07080b 55%,#050506) fixed}
+body{background:#030406}
 ::selection{background:var(--sangue);color:var(--osso)}
 html{scrollbar-color:#3a1014 #07080b}
+html,body{overflow-x:clip}
 main{padding-top:58px;padding-bottom:150px}
 /* neve caindo (canvas no fundo) */
-#neve{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;image-rendering:auto;filter:none}
+#neve{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:-1;image-rendering:auto;filter:none}
 /* pisca-pisca no topo da tela */
 #luzes{position:fixed;top:0;left:0;width:100%;height:48px;pointer-events:none;z-index:3;overflow:visible}
 #luzes .fio{fill:none;stroke:#11140f;stroke-width:2}
@@ -178,11 +179,12 @@ main{padding-top:58px;padding-bottom:150px}
 @keyframes pisca{0%{opacity:1}50%{opacity:.35}}
 @keyframes queimada{0%,93%,100%{fill:#1d1d1f;filter:none}94%{fill:#ff2a2a;filter:drop-shadow(0 0 6px #ff2a2a)}95%{fill:#1d1d1f;filter:none}97%{fill:#ff2a2a;filter:drop-shadow(0 0 8px #ff2a2a)}}
 /* floresta escura e chão de neve lá embaixo (com alguém olhando) */
-#chao{position:fixed;left:0;right:0;bottom:0;height:150px;pointer-events:none;z-index:0}
-#chao svg{width:100%;height:100%;display:block}
-#chao .olhos{animation:olhar 17s steps(1,end) infinite}
+#chao{position:fixed;inset:0;pointer-events:none;z-index:-2}
+#chao canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;filter:none}
+#chao i{position:absolute;display:block}
+#chao .olhos{background:linear-gradient(90deg,#ff2a2a 0 33%,transparent 33% 67%,#ff2a2a 67%);filter:drop-shadow(0 0 3px #ff2a2a) drop-shadow(0 0 6px #ff0000);animation:olhar 17s steps(1,end) infinite}
 @keyframes olhar{0%,61%{opacity:0}62%,74%{opacity:1}75%{opacity:0}76%,79%{opacity:1}80%,100%{opacity:0}}
-#chao .janela{animation:vela 3.1s steps(1,end) infinite}
+#chao .janela{background:#ffb347;box-shadow:0 0 6px #ffb347,0 0 18px #ff8a2a99;animation:vela 3.1s steps(1,end) infinite}
 /* títulos: sangue escorrendo */
 h1{display:table;position:relative;padding-bottom:6px}
 h1::after{content:"";position:absolute;left:4%;right:4%;top:72%;height:26px;pointer-events:none;z-index:-1;opacity:.85;
@@ -204,10 +206,7 @@ h2::before{content:"";display:inline-block;width:12px;height:16px;margin-right:8
 /* aviso no rodapé: um bilhete escrito à luz de vela */
 #msg{z-index:4;background:transparent}
 #msg:not(:empty){border-top:1px solid #2a1d18;padding:6px 0 6px 26px;background:linear-gradient(90deg,#0b0a09,var(--noite))}
-@media (max-width:600px){body{background:
-  radial-gradient(circle at 12% 9%,#e9e4d2 0 16px,#e9e4d244 18px,#e9e4d214 40px,transparent 80px) fixed,
-  radial-gradient(ellipse 70% 40% at 50% 0,#1c1612 0,transparent 70%) fixed,
-  linear-gradient(#0a0c12,#07080b 55%,#050506) fixed}}
+
 #msg:not(:empty)::before{content:"";position:absolute;left:4px;top:7px;width:12px;height:18px;
   background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='18' shape-rendering='crispEdges'><rect x='5' y='0' width='2' height='2' fill='%23ffe27a'/><rect x='4' y='2' width='4' height='3' fill='%23ffb347'/><rect x='5' y='3' width='2' height='2' fill='%23fff3b0'/><rect x='5' y='5' width='2' height='1' fill='%232a1d18'/><rect x='3' y='6' width='6' height='10' fill='%23e6dfcc'/><rect x='7' y='6' width='2' height='10' fill='%23b9b19c'/><rect x='3' y='8' width='1' height='3' fill='%23ffffff'/><rect x='1' y='16' width='10' height='2' fill='%23c9a24b'/></svg>") no-repeat;animation:vela 3.1s steps(1,end) infinite}
 /* tela de entrada */
@@ -485,37 +484,148 @@ const LUZES_TITULO = `<svg class="luzes-titulo" viewBox="0 0 420 56" aria-hidden
     caixa.append(el);
   }
 })();
-// floresta lá embaixo: pinheiros, uma casa com a janela acesa e um vulto com chifres que às vezes abre os olhos
+// paisagem do fundo: céu nublado, lua encoberta, camadas de pinheiros com neve e névoa entre elas,
+// uma árvore seca, uma cabana com a janela acesa e um vulto com chifres que às vezes abre os olhos.
+// É pintada uma vez (e de novo quando a tela muda de tamanho); só os olhos e a janela piscam.
 (() => {
-  let semente = 7;
-  const acaso = () => ((semente = (semente * 9301 + 49297) % 233280) / 233280);
-  const pinheiro = (x, base, h, cor) => {
-    const w = h * 0.42, partes = [];
-    for (let i = 0; i < 4; i++) {
-      const y = base - h + (i * h) / 4.6, larg = w * (0.35 + i * 0.22);
-      partes.push(`${x - larg},${y + h / 3.2} ${x},${y} ${x + larg},${y + h / 3.2}`);
+  const caixa = document.querySelector("#chao");
+  caixa.innerHTML = `<canvas></canvas><i class="olhos"></i><i class="janela"></i>`;
+  const cv = caixa.querySelector("canvas"), g = cv.getContext("2d");
+  let ultimoW = 0, ultimoH = 0;
+  const pinta = () => {
+    const W = innerWidth, H = Math.max(innerHeight, 480), d = Math.min(2, window.devicePixelRatio || 1);
+    if (W === ultimoW && Math.abs(H - ultimoH) < 120) return;
+    ultimoW = W; ultimoH = H;
+    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    let semente = 1337;
+    const r = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+    const entre = (a, b) => a + r() * (b - a);
+    const estreito = W < 700;
+
+    // céu
+    let gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, "#010205"); gr.addColorStop(0.45, "#05080d"); gr.addColorStop(0.7, "#0b1017"); gr.addColorStop(1, "#06080b");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // estrelas fracas
+    for (let i = 0; i < (estreito ? 60 : 140); i++) {
+      g.globalAlpha = entre(0.08, 0.45); g.fillStyle = "#cfd6dd";
+      g.fillRect(entre(0, W), entre(0, H * 0.5) ** 1.1 / (H * 0.5) ** 0.1, entre(0.6, 1.4), entre(0.6, 1.4));
     }
-    return partes.map((p) => `<polygon points="${p}" fill="${cor}"/>`).join("") + `<rect x="${x - 2}" y="${base - h * 0.08}" width="4" height="${h * 0.1}" fill="${cor}"/>`;
+    g.globalAlpha = 1;
+
+    // nuvens: tufos macios (gradiente) em duas faixas, uma passando na frente da lua
+    const tufo = (x, y, rx, ry, cor, a) => {
+      g.save(); g.translate(x, y); g.scale(1, ry / rx);
+      const t = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      t.addColorStop(0, `rgba(${cor},${a})`); t.addColorStop(0.6, `rgba(${cor},${a * 0.5})`); t.addColorStop(1, `rgba(${cor},0)`);
+      g.fillStyle = t; g.beginPath(); g.arc(0, 0, rx, 0, 6.283); g.fill(); g.restore();
+    };
+    for (let i = 0; i < 26; i++) tufo(entre(-100, W + 100), H * entre(0.05, 0.3), entre(90, 260), entre(18, 44), "14,18,25", entre(0.5, 0.85));
+    // lua
+    const mx = W * (estreito ? 0.78 : 0.8), my = H * 0.14, mr = Math.max(16, Math.min(38, W * 0.028));
+    gr = g.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 7);
+    gr.addColorStop(0, "rgba(190,200,205,.22)"); gr.addColorStop(0.35, "rgba(150,165,175,.06)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.6);
+    gr = g.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.1, mx, my, mr);
+    gr.addColorStop(0, "#e4e0d2"); gr.addColorStop(1, "#9c9a8f");
+    g.fillStyle = gr; g.beginPath(); g.arc(mx, my, mr, 0, 6.283); g.fill();
+    g.save(); g.beginPath(); g.arc(mx, my, mr, 0, 6.283); g.clip();
+    for (let i = 0; i < 16; i++) { g.globalAlpha = entre(0.05, 0.14); g.fillStyle = "#4a4a44"; g.beginPath(); g.arc(mx + entre(-mr, mr), my + entre(-mr, mr), entre(mr * 0.08, mr * 0.3), 0, 6.283); g.fill(); }
+    g.restore(); g.globalAlpha = 1;
+
+    for (let i = 0; i < 6; i++) tufo(mx + entre(-mr * 5, mr * 4), my + mr * entre(0.5, 1.6), entre(mr * 2, mr * 5), entre(mr * 0.4, mr * 0.8), "20,24,31", entre(0.35, 0.65));
+    for (let i = 0; i < 6; i++) tufo(mx + entre(-mr * 4, mr * 4), my + entre(-mr, mr * 1.6), entre(mr * 2, mr * 4), entre(mr * 0.3, mr * 0.7), "70,78,88", entre(0.08, 0.16));
+
+    // pinheiro com galhos caídos e neve do lado da lua
+    const pinheiro = (x, base, h, cor, neve) => {
+      const tiers = Math.round(entre(7, 11)), largMax = h * entre(0.26, 0.34);
+      g.fillStyle = cor; g.fillRect(x - h * 0.012, base - h * 0.12, h * 0.024 + 1, h * 0.14);
+      for (let i = 0; i < tiers; i++) {
+        const k = i / tiers, topo = base - h * 0.1 - (h * 0.9) * (k + 1 / tiers) - h * 0.04, fundo = base - h * 0.1 - (h * 0.9) * k;
+        const w = largMax * (1 - k) ** 0.85 * entre(0.85, 1.15) + 2, cai = (fundo - topo) * 0.25;
+        g.fillStyle = cor; g.beginPath(); g.moveTo(x, topo);
+        g.lineTo(x - w, fundo + cai);
+        for (let j = 1; j < 5; j++) g.lineTo(x - w + (w * j) / 5 + entre(-1, 1), fundo + cai * (1 - j / 5) + entre(-2, 3));
+        for (let j = 0; j < 5; j++) g.lineTo(x + (w * j) / 5 + entre(-1, 1), fundo + cai * (j / 5) + entre(-2, 3));
+        g.lineTo(x + w, fundo + cai); g.closePath(); g.fill();
+        if (neve) { // neve em cima dos galhos, mais forte do lado da lua (direita)
+          g.fillStyle = neve; g.beginPath(); g.moveTo(x, topo + 1);
+          g.lineTo(x + w * 0.95, fundo + cai - 1); g.lineTo(x + w * 0.6, fundo + cai * 0.55 - 2); g.lineTo(x, topo + (fundo - topo) * 0.45); g.closePath(); g.fill();
+          g.globalAlpha *= 0.45; g.beginPath(); g.moveTo(x, topo + 1); g.lineTo(x - w * 0.9, fundo + cai - 1); g.lineTo(x - w * 0.5, fundo + cai * 0.5 - 1); g.lineTo(x, topo + (fundo - topo) * 0.4); g.closePath(); g.fill(); g.globalAlpha /= 0.45;
+        }
+      }
+    };
+    const morro = (y0, amp, f1, f2, fase) => (x) => y0 + Math.sin(x * f1 + fase) * amp + Math.sin(x * f2 + fase * 2) * amp * 0.5;
+    const chao = (fy, cor) => { g.fillStyle = cor; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, fy(x)); g.lineTo(W, H); g.closePath(); g.fill(); };
+    const nevoa = (y, alt, a) => { const n = g.createLinearGradient(0, y - alt, 0, y + alt * 0.6); n.addColorStop(0, "rgba(110,125,140,0)"); n.addColorStop(0.55, `rgba(110,125,140,${a})`); n.addColorStop(1, "rgba(110,125,140,0)"); g.fillStyle = n; g.fillRect(0, y - alt, W, alt * 1.6); };
+
+    // montanhas bem longe
+    chao(morro(H * 0.6, H * 0.035, 0.004, 0.011, 1.3), "#0d1219");
+    nevoa(H * 0.62, H * 0.08, 0.1);
+    // camadas de floresta (de longe para perto: mais escuras, maiores, com mais neve)
+    const camadas = [
+      { y: 0.66, alt: 0.09, cor: "#0f141b", neve: "rgba(120,135,150,.18)", passo: [10, 22] },
+      { y: 0.73, alt: 0.14, cor: "#0a0e14", neve: "rgba(130,145,160,.22)", passo: [18, 38] },
+      { y: 0.82, alt: 0.2, cor: "#06080c", neve: "rgba(140,152,165,.26)", passo: [34, 70] },
+      { y: 0.94, alt: 0.3, cor: "#020305", neve: "rgba(150,160,172,.2)", passo: [70, 150] },
+    ];
+    let cabana = null, vulto = null;
+    camadas.forEach((c, n) => {
+      const fy = morro(H * c.y, H * 0.012 * (n + 1), 0.006 + n * 0.001, 0.017, n * 2.1);
+      // chão de neve iluminado pela lua
+      const cg = g.createLinearGradient(0, H * c.y - 10, 0, H);
+      cg.addColorStop(0, n < 3 ? "#1b222c" : "#10141a"); cg.addColorStop(0.25, c.cor); cg.addColorStop(1, c.cor);
+      chao(fy, cg);
+      g.strokeStyle = "rgba(150,165,180,.14)"; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= W + 10; x += 10) x ? g.lineTo(x, fy(x)) : g.moveTo(x, fy(x)); g.stroke();
+      // cabana na segunda camada
+      if (n === 1) {
+        const cx = W * (estreito ? 0.66 : 0.6), cy = fy(cx) + 2, s = Math.max(0.7, H / 900);
+        g.fillStyle = "#07090d"; g.fillRect(cx, cy - 18 * s, 30 * s, 18 * s);
+        g.beginPath(); g.moveTo(cx - 4 * s, cy - 18 * s); g.lineTo(cx + 15 * s, cy - 32 * s); g.lineTo(cx + 34 * s, cy - 18 * s); g.fill();
+        g.fillRect(cx + 22 * s, cy - 32 * s, 4 * s, 10 * s);
+        g.fillStyle = "rgba(170,180,195,.3)"; g.beginPath(); g.moveTo(cx - 4 * s, cy - 18 * s); g.lineTo(cx + 15 * s, cy - 32 * s); g.lineTo(cx + 34 * s, cy - 18 * s); g.lineTo(cx + 30 * s, cy - 19 * s); g.lineTo(cx + 15 * s, cy - 29 * s); g.lineTo(cx, cy - 19 * s); g.fill();
+        cabana = { x: cx + 6 * s, y: cy - 13 * s, s };
+      }
+      // árvores (deixa um vão para o vulto na terceira camada)
+      const vaoX = W * (estreito ? 0.22 : 0.3);
+      for (let x = entre(-20, 0); x < W + 30; x += entre(...c.passo) * (estreito && n > 1 ? 0.8 : 1)) {
+        if (n === 2 && Math.abs(x - vaoX) < 40) continue;
+        if (n === 3 && x > W * 0.25 && x < W * 0.75 && r() < 0.6) continue; // menos árvores grandes no meio
+        pinheiro(x, fy(x) + 4, H * c.alt * entre(0.55, 1.15), c.cor, c.neve);
+      }
+      if (n === 2) {
+        // vulto alto com chifres, parado entre as árvores
+        const s = H * c.alt * 0.0075, vx = vaoX, vy = fy(vx) + 3;
+        g.fillStyle = "#020305";
+        const R = (x, y, w, h) => g.fillRect(vx + x * s, vy - y * s, w * s, h * s);
+        R(-3, 46, 6, 8); R(-4, 38, 8, 26); R(-6, 34, 2, 22); R(4, 34, 2, 22); R(-3, 12, 2, 12); R(1, 12, 2, 12); R(-7, 13, 1, 4); R(6, 13, 1, 4);
+        R(-3, 52, 1, 6); R(-6, 56, 1, 6); R(-6, 54, 3, 1); R(-8, 59, 1, 4); R(-5, 59, 1, 3);
+        R(2, 52, 1, 6); R(5, 56, 1, 6); R(3, 54, 3, 1); R(7, 59, 1, 4); R(4, 59, 1, 3);
+        vulto = { x: vx, y: vy - 43 * s, s };
+      }
+      if (n < 3) nevoa(fy(W / 2) - H * 0.01, H * (0.05 + n * 0.02), 0.08 + n * 0.02);
+    });
+    // árvore seca e torta na frente, à esquerda
+    const galho = (x, y, ang, comp, larg, nivel) => {
+      const x2 = x + Math.cos(ang) * comp, y2 = y + Math.sin(ang) * comp;
+      g.strokeStyle = "#010102"; g.lineWidth = larg; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo(x + Math.cos(ang + 0.3) * comp * 0.5, y + Math.sin(ang + 0.3) * comp * 0.5, x2, y2); g.stroke();
+      if (nivel > 0) for (let i = 0; i < 2 + (r() < 0.4); i++) galho(x2, y2, ang + entre(-0.75, 0.75), comp * entre(0.55, 0.78), larg * 0.62, nivel - 1);
+    };
+    galho(W * (estreito ? 0.04 : 0.07), H + 10, -1.62, H * 0.17, Math.max(6, H * 0.016), 6);
+    // escurece as bordas (mais sombrio)
+    gr = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.3, W / 2, H * 0.55, Math.max(W, H) * 0.85);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.65)");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+
+    // olhos do vulto e janela da cabana (piscam por CSS)
+    const olhos = caixa.querySelector(".olhos"), janela = caixa.querySelector(".janela");
+    if (vulto) Object.assign(olhos.style, { left: vulto.x - 3 * vulto.s + "px", top: vulto.y + "px", width: 6 * vulto.s + "px", height: Math.max(1.5, vulto.s) + "px" });
+    if (cabana) Object.assign(janela.style, { left: cabana.x + "px", top: cabana.y + "px", width: 6 * cabana.s + "px", height: 6 * cabana.s + "px" });
   };
-  let longe = "", perto = "";
-  for (let x = 0; x < 1600; x += 22 + acaso() * 30) longe += pinheiro(x, 118, 40 + acaso() * 40, "#0d1016");
-  for (let x = -10; x < 1610; x += 40 + acaso() * 70) { if (x > 560 && x < 720) continue; perto += pinheiro(x, 140, 55 + acaso() * 55, "#040507"); }
-  document.querySelector("#chao").innerHTML = `<svg viewBox="0 0 1600 150" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
-    <defs><linearGradient id="nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1f24"/><stop offset="1" stop-color="#0a0b0e"/></linearGradient></defs>
-    ${longe}
-    <g transform="translate(980 92)"><polygon points="0,14 18,0 36,14" fill="#0b0d12"/><rect x="3" y="14" width="30" height="20" fill="#0b0d12"/><rect x="25" y="2" width="5" height="8" fill="#0b0d12"/>
-      <rect class="janela" x="8" y="19" width="6" height="6" fill="#ffb347" style="filter:drop-shadow(0 0 4px #ffb347)"/><rect x="10" y="19" width="1" height="6" fill="#0b0d12"/><rect x="8" y="21" width="6" height="1" fill="#0b0d12"/></g>
-    <path d="M0 132 Q200 118 420 128 T860 124 T1260 130 T1600 122 V150 H0Z" fill="url(#nv)"/>
-    <path d="M0 132 Q200 118 420 128 T860 124 T1260 130 T1600 122" fill="none" stroke="#9aa3a8" stroke-opacity=".25" stroke-width="1.5"/>
-    ${perto}
-    <g transform="translate(628 62)" fill="#020203">
-      <rect x="9" y="12" width="8" height="10"/><rect x="7" y="22" width="12" height="34"/><rect x="4" y="26" width="3" height="26"/><rect x="19" y="26" width="3" height="26"/>
-      <rect x="2" y="52" width="2" height="6"/><rect x="22" y="52" width="2" height="6"/><rect x="8" y="56" width="4" height="12"/><rect x="14" y="56" width="4" height="12"/>
-      <rect x="8" y="6" width="2" height="6"/><rect x="4" y="2" width="2" height="6"/><rect x="5" y="6" width="4" height="2"/><rect x="2" y="0" width="2" height="4"/><rect x="7" y="0" width="2" height="3"/>
-      <rect x="16" y="6" width="2" height="6"/><rect x="20" y="2" width="2" height="6"/><rect x="17" y="6" width="4" height="2"/><rect x="22" y="0" width="2" height="4"/><rect x="17" y="0" width="2" height="3"/>
-      <g class="olhos"><rect x="10" y="15" width="2" height="1" fill="#ff2a2a" style="filter:drop-shadow(0 0 3px #ff2a2a)"/><rect x="14" y="15" width="2" height="1" fill="#ff2a2a" style="filter:drop-shadow(0 0 3px #ff2a2a)"/></g>
-    </g>
-  </svg>`;
+  let espera;
+  addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(pinta, 150); });
+  pinta();
 })();
 
 const $ = (s) => document.querySelector(s);
@@ -741,6 +851,7 @@ function sair() {
 function telaSenha() {
   tela.className = "";
   document.body.classList.add("inicio");
+  document.body.classList.remove("ficha-larga", "largo");
   tela.innerHTML = `<div class="entrada">${LUZES_TITULO}<h1>Natal</h1><form class="linha"><input type="password" id="s" placeholder="Sua senha" aria-label="Senha" required><button>Entrar</button></form></div>`;
   $("form").onsubmit = async (e) => {
     e.preventDefault(); aviso("");
@@ -796,6 +907,7 @@ function ligaRolador(naBatalha) {
 
 function telaAdmin() {
   ficha = null; tela.className = "";
+  document.body.classList.remove("ficha-larga");
   document.body.classList.add("largo");
   const vivos = bat.lista.length;
   tela.innerHTML = `<h1>Mestre</h1>
@@ -1147,7 +1259,7 @@ function mostraQuadro() {
 function galeriaHtml(edita) {
   const lista = imgs[ficha.id];
   return `<div id="galeria"><h2>Inspiração</h2>
-    <p class="mini">Imagens de como ${tipoDe(ficha) === "pj" && !estado.adm ? "seu personagem" : "o personagem"} é. Aparecem no quadro acima: use as setas para trocar entre o boneco e as imagens.</p>
+    <p class="mini">Imagens de como ${tipoDe(ficha) === "pj" && !estado.adm ? "seu personagem" : "o personagem"} é. Aparecem no quadro do personagem: use as setas para trocar entre o boneco e as imagens.</p>
     <div class="galeria">${!lista ? `<span class="mini">Carregando...</span>` : lista.length ? lista.map((im, i) => `<figure><img src="${im.dados}" data-ver="${i + 1}" alt="Imagem ${i + 1}" title="Mostrar no quadro">${edita ? `<button class="perigo" data-apaga="${im.id}" aria-label="Apagar imagem ${i + 1}">x</button>` : ""}</figure>`).join("") : `<span class="mini">Nenhuma imagem ainda.</span>`}</div>
     ${edita ? `<div class="linha"><button id="enviar"${lista && lista.length >= MAX_IMAGENS ? " disabled" : ""}>Enviar imagem</button><input type="file" id="arquivo" accept="image/*" multiple hidden><span class="mini">até ${MAX_IMAGENS} imagens · salvam na hora</span></div>` : ""}</div>`;
 }
@@ -1228,15 +1340,19 @@ function telaFicha() {
     return `<div class="medidor"><span>Carga</span><div class="barra carga${sobre ? " sobre" : ""}" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${p}"><i style="width:${Math.min(100, cap ? (p / cap) * 100 : 0)}%"></i><em>${p}/${cap} kg</em></div></div>${sobre ? `<p class="selo">Sobrecarregado: você está lento.</p>` : ""}`;
   };
   if (aba >= abas.length) aba = 0;
+  document.body.classList.remove("largo"); document.body.classList.add("ficha-larga");
   tela.innerHTML = `<h1>${esc(ficha.nome)}${pj ? "" : `<span class="tag ${tipo}">${TIPOS[tipo]}</span>`}</h1>
+  <div class="ficha-grade"><aside class="lado"><div class="cena"><canvas id="eu"></canvas><img id="foto" alt="Inspiração de ${esc(ficha.nome)}" hidden>
+    <button class="seta-cena esq" data-quadro="-1" aria-label="Imagem anterior" hidden>&lsaquo;</button><button class="seta-cena dir" data-quadro="1" aria-label="Próxima imagem" hidden>&rsaquo;</button><span class="cont-cena"></span></div></aside>
+  <div class="principal">
   <div class="linha abas">${abas.map((n, i) => `<button data-aba="${i}" aria-pressed="${aba === i}">${n}</button>`).join("")}</div>
   ${estado.adm && pj && ficha.pronta ? `<p class="selo">Ficha finalizada pelo jogador.</p>` : ""}
   <div id="combate">${!estado.adm && ultimaBat ? combateHtml(ultimaBat) : ""}</div>
   <div id="barras">${barras(estado.adm)}</div>
-  <div class="cena"><canvas id="eu"></canvas><img id="foto" alt="Inspiração de ${esc(ficha.nome)}" hidden>
-    <button class="seta-cena esq" data-quadro="-1" aria-label="Imagem anterior" hidden>&lsaquo;</button><button class="seta-cena dir" data-quadro="1" aria-label="Próxima imagem" hidden>&rsaquo;</button><span class="cont-cena"></span></div><div id="corpo"></div>
-  <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button>${pj ? `<button id="finalizar">Finalizar ficha</button>` : ""}`}${estado.adm && pj && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>`;
-  boneco($("#eu"), ficha.visual, corpo, 8);
+  <div id="corpo"></div>
+  <div class="linha">${travada ? "" : `<button id="salvar">Salvar ficha</button>${pj ? `<button id="finalizar">Finalizar ficha</button>` : ""}`}${estado.adm && pj && ficha.pronta ? `<button id="reabrir">Reabrir ficha</button>` : ""}<button id="voltar">${estado.adm ? "Voltar" : "Sair"}</button></div>
+  </div></div>`;
+  boneco($("#eu"), ficha.visual, corpo, innerWidth >= 820 ? 10 : 5);
   if (quadroDe !== ficha.id) { quadro = 0; quadroDe = ficha.id; }
   tela.querySelectorAll("[data-quadro]").forEach((b) => (b.onclick = () => { quadro += +b.dataset.quadro; mostraQuadro(); }));
   mostraQuadro();

@@ -73,6 +73,11 @@ O botão "Som" no canto da tela liga e desliga, e o navegador lembra a escolha.
 
 ## Cenário (só enfeite)
 Entrada: só "Natal" com um pisca-pisca pendurado em cima, fundo escuro e vários olhinhos que aparecem, piscam e somem.
-Dentro do site: neve caindo, pisca-pisca no topo (com lâmpadas queimadas que às vezes piscam vermelho), lua, floresta de pinheiros com uma casa de janela acesa
-e um vulto de chifres que de vez em quando abre os olhos. Títulos com sangue escorrendo e gelo pendurado nos painéis.
-Tudo fica no começo do script de public/index.html (parte "CENÁRIO") e no CSS marcado como "CENÁRIO". Quem pede menos movimento no sistema vê tudo parado.
+Dentro do site: paisagem pintada no navegador (céu nublado, lua encoberta, várias camadas de pinheiros com neve e névoa entre elas,
+árvore seca, cabana com a janela acesa e um vulto de chifres que de vez em quando abre os olhos), neve caindo e pisca-pisca no topo.
+Títulos com sangue escorrendo e gelo pendurado nos painéis.
+Tudo fica no começo do script de public/index.html (parte "CENÁRIO" e "paisagem do fundo") e no CSS marcado como "CENÁRIO". Quem pede menos movimento no sistema vê tudo parado.
+
+## Ficha: personagem do lado
+No computador a ficha tem duas colunas: o personagem (ou a imagem de inspiração) fica fixo na esquerda enquanto você mexe nas opções.
+No celular ele fica preso no topo da tela, menor. Não há mais a caixa escura em volta dele, só a sombra no chão.
