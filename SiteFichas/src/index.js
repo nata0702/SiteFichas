@@ -2,9 +2,11 @@ import { DurableObject } from "cloudflare:workers";
 
 // Hash da senha do admin. Se existir o secret ADMIN_SENHA na Cloudflare, ele vale no lugar.
 const HASH_ADMIN = "41fbab44c6fe1dfad51d7114af870646ba9298233ca0d8f427ca3a9e69ecb893";
-const PONTOS = 5; // pontos que o jogador distribui (cada um sobe um dado)
+const PONTOS = 6; // pontos que o jogador distribui (cada um sobe um dado)
+// atributos, nesta ordem: Força, Agilidade, Vigor, Carisma, Coragem, Intelecto (novos entram sempre no fim)
+const NUM_ATR = 6;
 
-// Vida e Sanidade saem dos atributos (ordem: Força, Agilidade, Vigor, Carisma, Coragem).
+// Vida e Sanidade saem dos atributos (ordem: Força, Agilidade, Vigor, Carisma, Coragem, Intelecto).
 // Máximo = BASE + 2 x lados do dado do atributo. Mude aqui (e igual em public/index.html).
 const DADOS = [6, 8, 10, 12];
 const BASE_VIDA = 6, BASE_SAN = 6;
@@ -45,6 +47,8 @@ const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 const limpo = (v, max) => String(v ?? "").trim().slice(0, max);
+// lê os atributos guardados; fichas antigas (5 atributos) ganham Intelecto em d6
+const atrDe = (txt) => lista(JSON.parse(txt || "[]"), NUM_ATR, 3);
 const lista = (v, n, max) => Array.from({ length: n }, (_, i) => Math.min(max, Math.max(0, parseInt(v?.[i], 10) || 0)));
 
 export class Sala extends DurableObject {
@@ -82,7 +86,7 @@ export class Sala extends DurableObject {
     return sig === (await this.assinar(exp + "." + id)) ? id : null;
   }
   saida(f, adm) {
-    const atributos = JSON.parse(f.atributos);
+    const atributos = atrDe(f.atributos);
     // se o mestre subiu os dados além do padrão, o jogador mantém esse total
     const pontos = Math.max(PONTOS, atributos.reduce((a, b) => a + b, 0));
     return {
@@ -108,7 +112,7 @@ export class Sala extends DurableObject {
       comecou: L.some((c) => c.ini != null),
       lutadores: L.map((c, i) => {
         const f = fichas.get(c.id);
-        const vm = f ? maxVida(JSON.parse(f.atributos), f.extra || 0) : 1;
+        const vm = f ? maxVida(atrDe(f.atributos), f.extra || 0) : 1;
         const gasto = c.tipo === "pj" ? f?.dano || 0 : c.dano || 0;
         const r = Math.max(0, vm - gasto) / vm;
         return {
@@ -213,14 +217,14 @@ export class Sala extends DurableObject {
         if (!nome) return json({ erro: "Dê um nome." }, 400);
         // NPC e monstro não têm senha: ninguém entra com eles
         this.q("INSERT INTO fichas (nome, senha, visual, atributos, tipo) VALUES (?, NULL, ?, ?, ?)", nome,
-          tipo === "monstro" ? "[8,0,0,3,11,11,0,2,8,0,0]" : "[0,1,0,0,3,6,0,0,0,0,0]", "[0,0,0,0,0]", tipo);
+          tipo === "monstro" ? "[8,0,0,3,11,11,0,2,8,0,0]" : "[0,1,0,0,3,6,0,0,0,0,0]", "[0,0,0,0,0,0]", tipo);
         return json({ ok: true });
       }
       const senha = String(corpo.senha ?? "").slice(0, 60);
       if (!nome || senha.length < 4) return json({ erro: "Dê um nome e uma senha com 4 ou mais caracteres." }, 400);
       if (this.q("SELECT 1 FROM fichas WHERE senha = ?", senha).length || (await this.ehAdmin(senha)))
         return json({ erro: "Essa senha já está em uso." }, 400);
-      this.q("INSERT INTO fichas (nome, senha, visual, atributos) VALUES (?, ?, ?, ?)", nome, senha, "[0,1,0,0,3,6,0,0,0,0,0]", "[0,0,0,0,0]");
+      this.q("INSERT INTO fichas (nome, senha, visual, atributos) VALUES (?, ?, ?, ?)", nome, senha, "[0,1,0,0,3,6,0,0,0,0,0]", "[0,0,0,0,0,0]");
       return json({ ok: true });
     }
     const id = Number(alvo);
@@ -232,7 +236,7 @@ export class Sala extends DurableObject {
         if (!adm) return json({ erro: "Sem permissão." }, 403);
         if (sub === "reabrir") this.q("UPDATE fichas SET pronta = 0 WHERE id = ?", id);
         else {
-          const at = JSON.parse(f.atributos);
+          const at = atrDe(f.atributos);
           const dano = Math.min(maxVida(at, f.extra || 0), Math.max(0, parseInt(corpo.dano, 10) || 0));
           const abalo = Math.min(maxSan(at), Math.max(0, parseInt(corpo.abalo, 10) || 0));
           this.q("UPDATE fichas SET dano = ?, abalo = ? WHERE id = ?", dano, abalo, id);
@@ -241,9 +245,9 @@ export class Sala extends DurableObject {
       }
       // ficha finalizada: o jogador não altera mais nada
       if (!adm && f.pronta) return json({ erro: "Ficha finalizada. Só o mestre pode reabrir." }, 403);
-      const at = lista(corpo.atributos, 5, 3);
+      const at = lista(corpo.atributos, NUM_ATR, 3);
       if (!adm) {
-        const atual = JSON.parse(f.atributos).reduce((a, b) => a + b, 0);
+        const atual = atrDe(f.atributos).reduce((a, b) => a + b, 0);
         if (at.reduce((a, b) => a + b) > Math.max(PONTOS, atual)) return json({ erro: "Pontos demais." }, 400);
       }
       const historia = typeof corpo.historia === "string" ? corpo.historia.slice(0, 3000) : f.historia || "";

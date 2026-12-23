@@ -9,11 +9,12 @@ Se existir o secret `ADMIN_SENHA` no painel da Cloudflare, ele vale no lugar.
 Jogadores: a senha que o admin define ao criar cada personagem.
 
 ## Regras
-Cinco atributos começam em d6. O jogador tem 5 pontos; cada ponto sobe um dado (d6, d8, d10, d12).
+Seis atributos começam em d6. O jogador tem 6 pontos; cada ponto sobe um dado (d6, d8, d10, d12).
 Para mudar a quantidade de pontos: `PONTOS` em src/index.js.
 
 ## Atributos
-Força, Agilidade, Vigor, Carisma e Coragem (todos começam em d6).
+Força, Agilidade, Vigor, Carisma, Coragem e Intelecto (todos começam em d6).
+Fichas criadas antes do Intelecto ganham Intelecto em d6 e passam a ter 6 pontos (o ponto a mais fica livre para o jogador, se a ficha não estiver finalizada).
 
 ## Abas da ficha
 Aparência (inclui o corpo: baixo, médio ou alto; o boneco fica com as pernas mais curtas ou mais longas), Atributos, Inventário (sub-abas Itens e Ataques) e História (história e personalidade).
