@@ -243,7 +243,7 @@ body.inicio #olhinhos{display:block}
 <p id="msg" role="status"></p>
 </main>
 <script>
-const ATR = ["Força", "Agilidade", "Vigor", "Carisma", "Coragem"], DADOS = [6, 8, 10, 12];
+const ATR = ["Força", "Agilidade", "Vigor", "Carisma", "Coragem", "Intelecto"], DADOS = [6, 8, 10, 12];
 const PELE = ["#f6d3b3", "#e0ac7e", "#c68658", "#8d5a3b", "#5c3a28", "#b9d3c2", "#f9e0cf", "#9cc5e8", "#6b8f3a", "#7d8088", "#9b3a33", "#e9ecef"];
 const COR = ["#2a1d18", "#7a4a26", "#e3b54b", "#b3394a", "#e8eef7", "#3f8f5f", "#3d6fc4", "#8556b8", "#e08a3c", "#e58fb0", "#4fc3c7", "#6b6f7a"];
 // [nome, opções, paleta]: a ordem é a mesma do vetor "visual" (e os 7 primeiros itens mantêm a ordem antiga)
@@ -258,7 +258,7 @@ const OPC = [
   ["Enfeite", ["nada", "capa", "gravata", "gravata-borboleta", "medalha", "sino"]]
 ];
 // Vida e Sanidade saem dos atributos (mesma conta de src/index.js).
-// Ordem dos atributos: Força, Agilidade, Vigor, Carisma, Coragem.
+// Ordem dos atributos: Força, Agilidade, Vigor, Carisma, Coragem, Intelecto.
 const BASE_VIDA = 6, BASE_SAN = 6;
 const maxVida = (a, extra = 0) => Math.max(1, BASE_VIDA + 2 * DADOS[a[2]] + (extra || 0)); // 6 + 2 x dado de Vigor (+ vida extra do mestre)
 const maxSan = (a) => BASE_SAN + 2 * DADOS[a[4]]; // 6 + 2 x dado de Coragem
